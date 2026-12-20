@@ -15,7 +15,7 @@ since 0.2.0. The numbers are GitHub pull requests and issues.
 * A negative `end` in `sliceSeries()` counts back from the last slice, as in
   RMINC's `mincPlotSliceSeries()` (#82, #80).
 * `sliceSeries()` has a `voxelSize` argument, so that volumes whose voxels
-  are not cubes are drawn with their real proportions, as RMINC does (#81).
+  are not cubes are drawn with their real proportions, as RMINC does (#83, #81).
 * `figureSize()` calculates the device size at which the slices fill their
   area with no padding (#72, from #10).
 * `maskBounds()` gives the first and last slice of a mask, for `begin` and
