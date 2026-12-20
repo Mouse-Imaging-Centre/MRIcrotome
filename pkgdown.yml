@@ -3,7 +3,7 @@ pkgdown: 2.2.1
 pkgdown_sha: ~
 articles:
   figures: figures.html
-last_built: 2026-12-20T00:58Z
+last_built: 2026-12-20T00:59Z
 urls:
   reference: https://mouse-imaging-centre.github.io/MRIcrotome/reference
   article: https://mouse-imaging-centre.github.io/MRIcrotome/articles

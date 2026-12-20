@@ -1,7 +1,9 @@
 # Add a legend
 
 Adds a legend based on the current slice series. Colour bars, contours,
-etc., are taken from the immediately preceding element.
+etc., are taken from the immediately preceding element. A second
+`legend()` call for the same element replaces its description and
+`digits`; it does not add a second legend.
 
 ## Usage
 
@@ -26,7 +28,9 @@ legend(ssm, description = NULL, global = FALSE, digits = 3)
   If TRUE, and the figure is drawn with `layout = "row"`, the legend
   spans all rows as one shared legend for the whole figure instead of
   sitting beside its own slice series. In column layout a legend already
-  spans the full height, so this has no effect there.
+  spans the full height, so this has no effect there. All legends of a
+  slice series share one side panel, so if any `legend()` call of the
+  series has `global = TRUE`, the whole panel is global.
 
 - digits:
 
@@ -40,6 +44,18 @@ legend(ssm, description = NULL, global = FALSE, digits = 3)
 ## Value
 
 The slices series for continuation down the pipe.
+
+## Name clash with the graphics package
+
+When MRIcrotome is attached
+([`library(MRIcrotome)`](https://github.com/Mouse-Imaging-Centre/MRIcrotome)),
+this `legend()` masks
+[`legend`](https://rdrr.io/r/graphics/legend.html), which adds a legend
+to a base graphics plot. R says so when the package is attached. To use
+the base graphics function in the same session, call it as
+[`graphics::legend()`](https://rdrr.io/r/graphics/legend.html). Code
+that does not attach MRIcrotome can call this one as
+`MRIcrotome::legend()`.
 
 ## Examples
 

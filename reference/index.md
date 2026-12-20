@@ -30,6 +30,8 @@ Start a slice series, then add layers, legends and titles.
   : Draw a slice series figure
 - [`grobify()`](https://mouse-imaging-centre.github.io/MRIcrotome/reference/grobify.md)
   : Turn the slice series into grobs
+- [`figureSize()`](https://mouse-imaging-centre.github.io/MRIcrotome/reference/figureSize.md)
+  : Device size that fits a figure without padding
 
 ## Helpers
 

@@ -50,7 +50,7 @@ grobify(
 ## Value
 
 A gTree object with the figure, to be drawn with
-[grid.draw](https://rdrr.io/r/grid/grid.draw.html)
+[`grid::grid.draw()`](https://rdrr.io/r/grid/grid.draw.html)
 
 ## Examples
 

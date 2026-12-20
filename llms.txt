@@ -126,14 +126,21 @@ the axis reads bottom to top. Set `options(RMINC_flip_image = FALSE)` to
 keep the array order, which puts index 1 at the top and makes the axis
 read top to bottom.
 
-To flip or rotate the slices themselves, reorder or permute the array
-before you pass it in, and use the same transformed array for every
-layer of the series:
+To rotate or mirror the slices themselves, use the `rotate` (0, 90, 180
+or 270 degrees counterclockwise) and `flip` (`"horizontal"` or
+`"vertical"`) arguments of
+[`sliceSeries()`](https://mouse-imaging-centre.github.io/MRIcrotome/reference/sliceSeries.md).
+They apply to every layer of the series, so anatomy, overlays and
+contours stay aligned, and they carry over to later series in the pipe:
 
 ``` r
 
-flipped <- anatVol[dim(anatVol)[1]:1, , ]   # mirror left-right
-rotated <- aperm(anatVol, c(3, 2, 1))       # swap the across and up axes
+sliceSeries(nrow = 1, ncol = 5, begin = 200, end = 300, rotate = 90) %>%
+  anatomy(anatVol, low = 700, high = 1400) %>%
+  overlay(stats, low = 2, high = 6, symmetric = TRUE) %>%
+  sliceSeries(flip = "horizontal") %>%   # still rotated, and mirrored
+  anatomy() %>%
+  draw()
 ```
 
 ### Using grobify for grid integration
@@ -161,10 +168,11 @@ grid.draw(g)
 
 Each slice series keeps the aspect ratio of its slices: the grid of
 slices is `ncol * w` wide by `nrow * h` high, where `w` and `h` are the
-slice dimensions in voxels (`dim(volume)[-dimension]`; voxel size is not
-taken into account). When the device has a different shape, the slices
-are centred in their cell and the rest of the cell is filled with the
-black background. To avoid that padding, size the device to the figure:
+slice dimensions in voxels (`dim(volume)[-dimension]`), times the voxel
+separations when you give `sliceSeries(voxelSize = )`. When the device
+has a different shape, the slices are centred in their cell and the rest
+of the cell is filled with the black background. To avoid that padding,
+size the device to the figure:
 
 ``` r
 
@@ -183,6 +191,23 @@ layout. In row layout every slice series gets one row of equal height,
 so give the series the same `ncol` and similar slice dimensions when
 they should line up.
 
+[`figureSize()`](https://mouse-imaging-centre.github.io/MRIcrotome/reference/figureSize.md)
+does this calculation for you, legends and titles included. Give it the
+figure and the width (or height) that you want, in inches:
+
+``` r
+
+fig <- sliceSeries(nrow = 5, ncol = 5, begin = 100, end = 350) %>%
+  anatomy(anatVol, low = 700, high = 1400) %>%
+  overlay(stats, low = 2, high = 6, symmetric = TRUE) %>%
+  legend("t-statistics")
+size <- figureSize(fig, width = 7)
+png("figure.png", width = size["width"], height = size["height"],
+    units = "in", res = 300)
+draw(fig)
+dev.off()
+```
+
 ## Key functions
 
 | Function | Description |
@@ -195,8 +220,23 @@ they should line up.
 | [`addtitle()`](https://mouse-imaging-centre.github.io/MRIcrotome/reference/addtitle.md) | Add a title to a slice series |
 | [`draw()`](https://mouse-imaging-centre.github.io/MRIcrotome/reference/draw.md) | Render the figure to the current device |
 | [`grobify()`](https://mouse-imaging-centre.github.io/MRIcrotome/reference/grobify.md) | Convert the figure to a `gTree` for grid integration |
+| [`figureSize()`](https://mouse-imaging-centre.github.io/MRIcrotome/reference/figureSize.md) | Device size that fits the figure without padding |
 | [`anatomySliceIndicator()`](https://mouse-imaging-centre.github.io/MRIcrotome/reference/anatomySliceIndicator.md) | Add an anatomy-based slice position indicator |
 | [`contourSliceIndicator()`](https://mouse-imaging-centre.github.io/MRIcrotome/reference/contourSliceIndicator.md) | Add a contour-based slice position indicator |
+
+[`library(MRIcrotome)`](https://github.com/Mouse-Imaging-Centre/MRIcrotome)
+masks [`graphics::legend()`](https://rdrr.io/r/graphics/legend.html). To
+add a legend to a base graphics plot in the same session, call
+[`graphics::legend()`](https://rdrr.io/r/graphics/legend.html).
+
+## Requirements
+
+CI checks MRIcrotome on R 4.1 and later, on Linux, macOS and Windows. R
+4.1 is the oldest version that the current releases of purrr (an import)
+and testthat (for the tests) support. The package code itself uses
+nothing newer than R 2.10, which `DESCRIPTION` gives as the minimum
+because the example data is compressed with xz. On an older R, an older
+purrr from the CRAN archive can work, but it is not checked.
 
 ## License
 
@@ -234,6 +274,8 @@ Start a slice series, then add layers, legends and titles.
   : Draw a slice series figure
 - [`grobify()`](https://mouse-imaging-centre.github.io/MRIcrotome/reference/grobify.md)
   : Turn the slice series into grobs
+- [`figureSize()`](https://mouse-imaging-centre.github.io/MRIcrotome/reference/figureSize.md)
+  : Device size that fits a figure without padding
 
 ## Helpers
 
