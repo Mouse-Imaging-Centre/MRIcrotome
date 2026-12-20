@@ -113,7 +113,7 @@ sliceContours <- function(volume,
   # an empty cell of the grid (no slice) or a flat slice has no contours (R
   # 4.7 warns "all z values are equal" for a flat slice, e.g. one without the
   # label of contours(labels = ))
-  if (length(unique(s$slice[!is.na(s$slice)])) < 2) return(gList())
+  if (length(unique(s$slice[is.finite(s$slice)])) < 2) return(gList())
 
   colVector <- col[floor(seq.int(from=1, to=length(col), length.out = length(levels)))]
   ltyVector <- lty[floor(seq.int(from=1, to=length(lty), length.out = length(levels)))]

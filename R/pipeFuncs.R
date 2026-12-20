@@ -32,8 +32,12 @@ validateVolume <- function(volume) {
 #'   If you give \code{slices} and only one of \code{nrow} or \code{ncol},
 #'   the other is calculated from the number of slices. If you give neither,
 #'   the slices go in one row (or in the rows of the previous series).
-#' @param nrow Rows in the slice series. Set to 1 if NULL and ncol specified.
-#' @param ncol Columns in the slice series. Set to 1 if NULL and nrow specified.
+#' @param nrow Rows in the slice series. If NULL and \code{slices} is given,
+#'   calculated from the number of slices (or 1 if \code{ncol} is also NULL).
+#'   Otherwise set to 1 if NULL and \code{ncol} is specified.
+#' @param ncol Columns in the slice series. If NULL and \code{slices} is given,
+#'   calculated from the number of slices. Otherwise set to 1 if NULL and
+#'   \code{nrow} is specified.
 #' @param dimension Dimension as integer (1, 2, or 3) for slice series.
 #' @param begin First slice. Can be NULL if slices explicitly specified.
 #' @param end Last slice. Can be NULL if slices explicitly specified.
@@ -70,6 +74,7 @@ sliceSeries <- function(ssm=NULL,
   # with explicit slices, calculate the missing nrow or ncol from their number
   if (!is.null(slices)) {
     n <- length(slices)
+    if (n == 0) stop("'slices' must contain at least one slice number")
     if (is.null(nrow) && is.null(ncol))
       nrow <- if (is.null(ssm)) 1 else ssm$ssl[[ssm$seriesCounter]]$nrow
     if (is.null(ncol)) ncol <- ceiling(n / nrow)

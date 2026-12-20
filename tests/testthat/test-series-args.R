@@ -30,6 +30,9 @@ test_that("nrow or ncol is calculated from slices", {
   two <- sliceSeries(nrow = 2, ncol = 2) %>% anatomy(v$anat, 0, 3000) %>% sliceSeries(slices = 1:6)
   expect_equal(grid(two), c(2, 3))
   expect_error(sliceSeries(), "Must specify either nrow or ncol")
+  expect_error(sliceSeries(slices = integer(0)), "at least one slice")
+  expect_error(sliceSeries(nrow = 1, slices = numeric(0)), "at least one slice")
+  expect_error(sliceSeries(nrow = 1, ncol = 2, slices = integer(0)), "at least one slice")
 })
 
 test_that("a grid with more cells than slices leaves the last cells empty", {

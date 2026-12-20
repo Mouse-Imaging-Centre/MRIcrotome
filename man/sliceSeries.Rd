@@ -23,9 +23,13 @@ If you give \code{slices} and only one of \code{nrow} or \code{ncol},
 the other is calculated from the number of slices. If you give neither,
 the slices go in one row (or in the rows of the previous series).}
 
-\item{nrow}{Rows in the slice series. Set to 1 if NULL and ncol specified.}
+\item{nrow}{Rows in the slice series. If NULL and \code{slices} is given,
+calculated from the number of slices (or 1 if \code{ncol} is also NULL).
+Otherwise set to 1 if NULL and \code{ncol} is specified.}
 
-\item{ncol}{Columns in the slice series. Set to 1 if NULL and nrow specified.}
+\item{ncol}{Columns in the slice series. If NULL and \code{slices} is given,
+calculated from the number of slices. Otherwise set to 1 if NULL and
+\code{nrow} is specified.}
 
 \item{dimension}{Dimension as integer (1, 2, or 3) for slice series.}
 
