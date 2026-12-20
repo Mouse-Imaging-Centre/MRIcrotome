@@ -47,7 +47,10 @@ with \code{options(MRIcrotomeRcol = ...)}.}
 
 \item{underTransparent}{Whether to make the under colour transparent. Defaults to TRUE.}
 
-\item{name}{Optional name.}
+\item{name}{An optional name. It must be different from the names of the
+other layers and reserved fields of the slice series. With no name, the
+first overlay layer of a series is named \code{"overlay"} and each later
+one gets a unique name.}
 
 \item{box}{Whether to draw a box around the overlay. Defaults to FALSE.}
 
