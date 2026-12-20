@@ -101,8 +101,9 @@ jobs:
         shell: bash
         run: |
           out=check/MRIcrotome.Rcheck/tests/testthat.Rout
-          grep -E 'FAIL [0-9]+ \| WARN [0-9]+' "$out" | tail -1
-          if grep -qE 'WARN [1-9]' "$out"; then
+          summary=$(grep -E '^\[ FAIL [0-9]+ \| WARN [0-9]+' "$out" | tail -1)
+          echo "$summary"
+          if echo "$summary" | grep -qE 'WARN [1-9]'; then
             echo "::error::The tests gave warnings; see $out in the check output"
             exit 1
           fi
