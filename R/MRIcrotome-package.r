@@ -8,7 +8,6 @@
 #' @import purrr
 #' @import grid
 #' @importFrom grDevices col2rgb colorRampPalette contourLines gray.colors rgb
-#' @importFrom graphics hist
 #' @importFrom stats quantile
 #' @keywords internal
 "_PACKAGE"
