@@ -78,11 +78,17 @@ sliceImage <- function(volume,
 
 # Colours with their opacity set to alpha (0 = transparent, 1 = opaque). Takes
 # any colour that R knows: names such as "red", "#RRGGBB" and "#RRGGBBAA".
+# NA and fully transparent colours stay transparent.
 setAlpha <- function(colours, alpha) {
   if (!is.numeric(alpha) || length(alpha) != 1 || is.na(alpha) || alpha < 0 || alpha > 1)
     stop("'alpha' must be one number between 0 and 1")
-  m <- col2rgb(colours)
-  rgb(m[1, ], m[2, ], m[3, ], alpha = floor(alpha * 255), maxColorValue = 255)
+  out <- rep(NA_character_, length(colours))
+  keep <- !is.na(colours)
+  if (!any(keep)) return(out)
+  m <- col2rgb(colours[keep], alpha = TRUE)
+  a <- ifelse(m[4, ] == 0L, 0L, floor(alpha * 255))
+  out[keep] <- rgb(m[1, ], m[2, ], m[3, ], alpha = a, maxColorValue = 255)
+  out
 }
 
 sliceContours <- function(volume,
