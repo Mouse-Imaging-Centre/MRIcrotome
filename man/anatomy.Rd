@@ -52,14 +52,14 @@ value.
 }
 \examples{
 v <- exampleVolumes()
-sliceSeries(nrow = 1, ncol = 4, begin = 10, end = 40) \%>\%
-  anatomy(v$anatomy, low = 600, high = 1400) \%>\%
+sliceSeries(nrow = 1, ncol = 4, begin = 34, end = 88) \%>\%
+  anatomy(v$anatomy, low = 30, high = 95) \%>\%
   draw()
 
 # reuse the anatomy in a second series along another dimension
-sliceSeries(nrow = 1, ncol = 4, begin = 10, end = 40) \%>\%
-  anatomy(v$anatomy, low = 600, high = 1400) \%>\%
-  sliceSeries(dimension = 1) \%>\%
+sliceSeries(nrow = 1, ncol = 4, begin = 34, end = 88) \%>\%
+  anatomy(v$anatomy, low = 30, high = 95) \%>\%
+  sliceSeries(dimension = 1, begin = 26, end = 72) \%>\%
   anatomy() \%>\%
   draw()
 }

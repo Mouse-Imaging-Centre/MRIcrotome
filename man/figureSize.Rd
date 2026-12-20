@@ -46,9 +46,9 @@ width. Legends are measured with the font size of \code{legendPars}.
 }
 \examples{
 v <- exampleVolumes()
-fig <- sliceSeries(nrow = 2, ncol = 4, begin = 10, end = 40) \%>\%
-  anatomy(v$anatomy, low = 600, high = 1400) \%>\%
-  overlay(v$stats, low = 2, high = 6, symmetric = TRUE) \%>\%
+fig <- sliceSeries(nrow = 2, ncol = 4, begin = 32, end = 90) \%>\%
+  anatomy(v$anatomy, low = 30, high = 95) \%>\%
+  overlay(v$stats, low = 3, high = 8, symmetric = TRUE) \%>\%
   legend("t-statistics")
 size <- figureSize(fig, width = 7)
 size

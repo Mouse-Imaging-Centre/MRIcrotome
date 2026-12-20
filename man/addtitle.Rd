@@ -24,12 +24,12 @@ Add a title to a slice series
 }
 \examples{
 v <- exampleVolumes()
-sliceSeries(nrow = 4, begin = 10, end = 40) \%>\%
-  anatomy(v$anatomy, low = 600, high = 1400) \%>\%
+sliceSeries(nrow = 4, begin = 34, end = 88) \%>\%
+  anatomy(v$anatomy, low = 30, high = 95) \%>\%
   addtitle("Anatomy") \%>\%
   sliceSeries() \%>\%
   anatomy() \%>\%
-  overlay(v$stats, low = 2, high = 6, symmetric = TRUE) \%>\%
+  overlay(v$stats, low = 3, high = 8, symmetric = TRUE) \%>\%
   addtitle("Stats") \%>\%
   legend("t-statistics") \%>\%
   draw()

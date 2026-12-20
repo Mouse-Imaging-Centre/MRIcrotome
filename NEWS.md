@@ -5,11 +5,14 @@ since 0.2.0. The numbers are GitHub pull requests and issues.
 
 ## New features
 
-* `exampleVolumes()` returns three volumes in one space for examples and
-  tests: a real cut-out of a mouse brain MRI (from the RMINC test data, with
-  the same copyright holder and licence as this package), a synthetic map of
-  t-statistics, and labels that divide the image by intensity (#66). All
-  examples and the vignette now run on them (#67, #68).
+* `exampleVolumes()` returns four real, aligned 98 x 117 x 80 (2 mm
+  isotropic) human pediatric MRI volumes derived from the NIHPD Objective 2
+  asymmetric templates (`nihpd_obj2_asym_minc2`, `LicenseRef-HPND-MNI`,
+  Fonov et al. 2009 and 2011): `anatomy` (44--60 month T1-weighted head
+  template), `stats` (voxelwise `T2w ~ age` t-statistics across 11 age bins),
+  `effect` (voxelwise `T2w ~ age` slope), and `labels` (brain mask and tissue
+  classes) (#66, #87). All examples, the vignette, and visual regression
+  snapshots now run on these real volumes (#67, #68, #87).
 * `sliceSeries()` has `rotate` and `flip` arguments, which turn each slice of
   a series. All layers of the series stay aligned (#71, from #7).
 * A negative `end` in `sliceSeries()` counts back from the last slice, as in

@@ -23,10 +23,10 @@ specified dimension, with optional padding. Useful for setting the
 }
 \examples{
 v <- exampleVolumes()
-darkTissue <- v$labels == 1
-bounds <- maskBounds(darkTissue, dimension = 2, padding = 2)
+whiteMatter <- v$labels == 2
+bounds <- maskBounds(whiteMatter, dimension = 2, padding = 2)
 bounds
 sliceSeries(nrow = 1, ncol = 4, begin = bounds["begin"], end = bounds["end"]) \%>\%
-  anatomy(v$anatomy, low = 600, high = 1400) \%>\%
+  anatomy(v$anatomy, low = 30, high = 95) \%>\%
   draw()
 }

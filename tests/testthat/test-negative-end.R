@@ -14,8 +14,8 @@ test_that("a negative end counts back from the last slice", {
 
 test_that("begin = 11, end = -10 leaves out 10 slices at each side", {
   ss <- (sliceSeries(nrow = 1, ncol = 2, begin = 11, end = -10) %>%
-           anatomy(exampleVolumes()$anatomy, 600, 1400))$ssl[[1]]
-  expect_equal(ss$slices, c(11, 40))   # 50 slices: 1-10 and 41-50 are left out
+           anatomy(exampleVolumes()$anatomy, 30, 95))$ssl[[1]]
+  expect_equal(ss$slices, c(11, 107))   # 117 slices: 1-10 and 108-117 are left out
 })
 
 test_that("negative end handles boundary, reverse order, and invalid inputs", {

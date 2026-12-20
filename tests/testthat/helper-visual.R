@@ -29,15 +29,28 @@ pngPixels <- function(png) {
 
 normaliseSvg <- function(path) {
   text <- paste(readLines(path, warn = FALSE), collapse = "\n")
-  pattern <- "data:image/png;base64,[A-Za-z0-9+/=]+"
-  uris <- regmatches(text, gregexpr(pattern, text))[[1]]
+  img_pattern <- "data:image/png;base64,[A-Za-z0-9+/=]+"
+  uris <- regmatches(text, gregexpr(img_pattern, text))[[1]]
   images <- lapply(sub("^data:image/png;base64,", "", uris),
                    function(u) pngPixels(base64Decode(u)))
-  list(text = gsub(pattern, "PNG", text), images = images)
+  svg <- gsub(img_pattern, "PNG", text)
+  # svglite formats SVG coordinates with %.2f; exact *.xx5 ties can round
+  # differently by 0.01 pt across compilers and CPUs (for example FMA vs
+  # non-FMA), while non-numeric structure, text, and PNG pixels must match.
+  num_pattern <- "(?<=[ ,'\"=:(])-?[0-9]+\\.[0-9]{2}(?=[ ,'\"pt;)])"
+  m <- gregexpr(num_pattern, svg, perl = TRUE)
+  nums <- as.numeric(regmatches(svg, m)[[1]])
+  skeleton <- gsub(num_pattern, "NUM", svg, perl = TRUE)
+  list(skeleton = skeleton, nums = nums, images = images)
 }
 
 compareSvgPixels <- function(old, new) {
-  identical(normaliseSvg(old), normaliseSvg(new))
+  a <- normaliseSvg(old)
+  b <- normaliseSvg(new)
+  identical(a$images, b$images) &&
+    identical(a$skeleton, b$skeleton) &&
+    length(a$nums) == length(b$nums) &&
+    all(is.finite(a$nums) & is.finite(b$nums) & abs(a$nums - b$nums) <= 0.01 + 1e-9)
 }
 
 expect_figure <- function(title, fig) {

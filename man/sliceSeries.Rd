@@ -83,20 +83,20 @@ columns.
 }
 \examples{
 v <- exampleVolumes()
-sliceSeries(nrow = 1, ncol = 4, begin = 10, end = 40) \%>\%
-  anatomy(v$anatomy, low = 600, high = 1400) \%>\%
-  overlay(v$stats, low = 2, high = 6, symmetric = TRUE) \%>\%
+sliceSeries(nrow = 1, ncol = 4, begin = 34, end = 88) \%>\%
+  anatomy(v$anatomy, low = 30, high = 95) \%>\%
+  overlay(v$stats, low = 3, high = 8, symmetric = TRUE) \%>\%
   legend("t-statistics") \%>\%
   draw()
 
 # explicit slices; ncol is calculated from their number
-sliceSeries(nrow = 1, slices = c(15, 25, 35)) \%>\%
-  anatomy(v$anatomy, low = 600, high = 1400) \%>\%
+sliceSeries(nrow = 1, slices = c(40, 60, 80)) \%>\%
+  anatomy(v$anatomy, low = 30, high = 95) \%>\%
   draw()
 
 # the same slices turned a quarter turn, then mirrored
-sliceSeries(nrow = 1, slices = c(15, 25, 35), rotate = 90) \%>\%
-  anatomy(v$anatomy, low = 600, high = 1400) \%>\%
+sliceSeries(nrow = 1, slices = c(40, 60, 80), rotate = 90) \%>\%
+  anatomy(v$anatomy, low = 30, high = 95) \%>\%
   sliceSeries(flip = "horizontal") \%>\%
   anatomy() \%>\%
   draw()
