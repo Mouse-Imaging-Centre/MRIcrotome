@@ -76,7 +76,7 @@ since 0.2.0. The numbers are GitHub pull requests and issues.
 ## Documentation
 
 * The vignette builds from the package, with figures (#43, #68). A pkgdown
-  site builds the reference pages and vignette (#69).
+  site replaces the pre-rendered HTML (#69, #79).
 * The README documents the native pipe (#38), the slice order and
   orientation (#40), the device size (#41), and that RMINC is needed only to
   read MINC files (#76). The `legend()` help says that it masks
