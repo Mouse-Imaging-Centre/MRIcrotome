@@ -83,3 +83,26 @@ test_that("voxels that are not square", {
       draw()
   })
 })
+
+test_that("transparent thresholding: single-volume with contour and 1D legend", {
+  expect_figure("transparent-threshold", function() {
+    sliceSeries(nrow = 2, ncol = 3, dimension = 3, begin = 22, end = 56) %>%
+      anatomy(v$anatomy, low = 30, high = 95) %>%
+      overlay(v$stats, high = 8, symmetric = TRUE, threshold = 3.5) %>%
+      legend("t-statistics") %>%
+      contours(abs(v$stats), levels = 3.5, col = "black", lwd = 1) %>%
+      draw()
+  })
+})
+
+test_that("transparent thresholding: dual-coding with 2D legend", {
+  expect_figure("transparent-threshold-dual", function() {
+    sliceSeries(nrow = 2, ncol = 3, dimension = 3, begin = 22, end = 56) %>%
+      anatomy(v$anatomy, low = 30, high = 95) %>%
+      overlay(v$effect, high = 1, symmetric = TRUE,
+              threshold = 3.5, thresholdVolume = v$stats) %>%
+      legend("T2w slope (/mo)", thresholdDescription = "|t|") %>%
+      contours(abs(v$stats), levels = 3.5, col = "black", lwd = 1) %>%
+      draw()
+  })
+})

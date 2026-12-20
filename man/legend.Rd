@@ -4,7 +4,14 @@
 \alias{legend}
 \title{Add a legend}
 \usage{
-legend(ssm, description = NULL, global = FALSE, digits = 3)
+legend(
+  ssm,
+  description = NULL,
+  global = FALSE,
+  digits = 3,
+  thresholdDescription = NULL,
+  bg = "gray50"
+)
 }
 \arguments{
 \item{ssm}{The slice series info, usually passed along the pipe and specified
@@ -25,6 +32,16 @@ colour bar, from 1 to 22. Defaults to 3. The numbers are formatted
 together with \code{format()}, so the whole-number part of a number
 such as 1400 is kept; but when the numbers differ very much in size (for
 example 0.0012 and 1234), R can use scientific notation.}
+
+\item{thresholdDescription}{Optional label shown beneath the horizontal
+opacity axis of a 2D dual-coding legend (when the preceding
+\code{\link{overlay}} uses \code{thresholdVolume}). Must be NULL or one
+non-NA string. Emits a warning if set on a layer that is not dual-coded.}
+
+\item{bg}{Backing fill colour drawn behind a transparent-threshold legend
+(or behind a standard colour bar when \code{bg} is given explicitly).
+Defaults to \code{"gray50"}. Set to \code{NA} or \code{NULL} to omit the
+backing fill.}
 }
 \value{
 The slices series for continuation down the pipe.
@@ -32,8 +49,9 @@ The slices series for continuation down the pipe.
 \description{
 Adds a legend based on the current slice series. Colour bars, contours, etc.,
 are taken from the immediately preceding element. A second \code{legend()}
-call for the same element replaces its description and \code{digits}; it
-does not add a second legend.
+call for the same element replaces its settings (\code{description},
+\code{digits}, \code{thresholdDescription}, and \code{bg}); it does not add
+a second legend.
 }
 \section{Name clash with the graphics package}{
 
@@ -43,6 +61,21 @@ legend to a base graphics plot. R says so when the package is attached.
 To use the base graphics function in the same session, call it as
 \code{graphics::legend()}. Code that does not attach MRIcrotome can call
 this one as \code{MRIcrotome::legend()}.
+}
+
+\section{Transparent thresholding legends}{
+
+When the preceding layer is an \code{\link{overlay}} with \code{threshold}
+set, \code{legend()} draws a threshold-aware legend over the backing colour
+\code{bg} (so the fading opacity is visible):
+\itemize{
+\item In single-volume mode, a continuous 1D bar shows the fade and marks
+the threshold with horizontal divider lines.
+\item In dual-coding mode (\code{thresholdVolume} set), a 2D legend shows
+the primary volume colour along the vertical axis and the
+\code{thresholdVolume} opacity along the horizontal axis, with a
+vertical divider line at the upper threshold.
+}
 }
 
 \examples{
@@ -69,4 +102,12 @@ sliceSeries(nrow = 1, ncol = 5, begin = 34, end = 88, dimension = 2) \%>\%
   overlay(v$stats, low = 3, high = 8, symmetric = TRUE) \%>\%
   legend("t-statistics", global = TRUE) \%>\%
   draw(layout = "row")
+
+# 2D legend for a dual-coded transparent-threshold overlay
+sliceSeries(nrow = 1, ncol = 4, begin = 34, end = 88) \%>\%
+  anatomy(v$anatomy, low = 30, high = 95) \%>\%
+  overlay(v$effect, high = 1, symmetric = TRUE,
+          threshold = 3.5, thresholdVolume = v$stats) \%>\%
+  legend("T2w slope (/mo)", thresholdDescription = "|t|", bg = "gray40") \%>\%
+  draw()
 }

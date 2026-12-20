@@ -25,6 +25,11 @@ since 0.2.0. The numbers are GitHub pull requests and issues.
   `end` (#36, #5).
 * `contours()` has a `labels` argument, to outline regions of a volume of
   labels. Its legend shows the label values (#35, #62, #11).
+* `overlay()` has `threshold`, `thresholdVolume`, and `fade` arguments for
+  transparent thresholding (Taylor et al., 2025, PMC12036441), fading
+  subthreshold voxels smoothly instead of applying a hard cutoff. `legend()`
+  gains `thresholdDescription` and `bg` arguments and draws threshold-aware 1D
+  and 2D legends (for single-volume and dual-coding overlays) (#86).
 * `overlay()` has an `interpolate` argument; use `FALSE` for sharp label
   edges (#34, #18).
 * `addtitle()` has a `side` argument for the row layout (#37, #16).

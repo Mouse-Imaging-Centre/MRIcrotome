@@ -84,6 +84,160 @@ setAlpha <- function(colours, alpha) {
   out
 }
 
+# Resolve the 'fade' argument of overlay() to a validated function on u in [0, 1].
+resolveFade <- function(fade) {
+  if (is.character(fade) && length(fade) == 1 && !is.na(fade)) {
+    if (fade == "quadratic") return(function(u) u^2)
+    if (fade == "linear") return(function(u) u)
+    stop("'fade' must be \"quadratic\", \"linear\", a positive finite number, or a function")
+  }
+  if (is.numeric(fade) && length(fade) == 1 && is.finite(fade) && fade > 0) {
+    p <- as.numeric(fade)
+    return(function(u) u^p)
+  }
+  if (is.function(fade)) {
+    probe <- c(0, 0.5, 1)
+    res <- fade(probe)
+    if (!is.numeric(res) || length(res) != length(probe) ||
+        any(!is.finite(res)) || any(res < 0 | res > 1)) {
+      stop("'fade' function must return numeric values in [0, 1] of the same length as its input")
+    }
+    return(fade)
+  }
+  stop("'fade' must be \"quadratic\", \"linear\", a positive finite number, or a function")
+}
+
+# Compute per-voxel opacity weights w in [0, 1] from non-negative magnitudes.
+# Non-finite magnitudes return NA_real_.
+computeFadeWeights <- function(mag, t_low, t_high, fadeFn) {
+  w <- rep(NA_real_, length(mag))
+  valid <- is.finite(mag)
+  if (!any(valid)) return(w)
+  m <- mag[valid]
+  if (t_low == t_high) {
+    wv <- ifelse(m >= t_high, 1, 0)
+  } else {
+    wv <- numeric(length(m))
+    hi <- m >= t_high
+    lo <- m <= t_low
+    mid <- !hi & !lo
+    wv[hi] <- 1
+    wv[lo] <- 0
+    if (any(mid)) {
+      u <- (m[mid] - t_low) / (t_high - t_low)
+      u <- pmin(pmax(u, 0), 1)
+      fm <- fadeFn(u)
+      if (!is.numeric(fm) || length(fm) != length(u) ||
+          any(!is.finite(fm)) || any(fm < 0 | fm > 1)) {
+        stop("'fade' function must return numeric values in [0, 1] of the same length as its input")
+      }
+      wv[mid] <- fm
+    }
+  }
+  w[valid] <- wv
+  w
+}
+
+# Map numeric values to palette colours, clamping outside [low, high] to the
+# endpoint colours (also supporting inverted high < low and equal low == high).
+# Non-finite values become NA_character_.
+mapValuesToColours <- function(vals, low, high, col, rCol = defaultRCol(),
+                               symmetric = FALSE) {
+  mapLinear <- function(x, lo, hi, palette) {
+    n <- length(palette)
+    if (lo == hi || n == 1L) return(rep(palette[1L], length(x)))
+    t <- (x - lo) / (hi - lo)
+    t <- pmin(pmax(t, 0), 1)
+    idx <- as.integer(floor(t * n)) + 1L
+    idx[idx > n] <- n
+    idx[idx < 1L] <- 1L
+    palette[idx]
+  }
+
+  out <- rep(NA_character_, length(vals))
+  ok <- is.finite(vals)
+  if (!any(ok)) return(out)
+  if (isTRUE(symmetric)) {
+    pos <- ok & vals >= 0
+    neg <- ok & vals < 0
+    if (any(pos)) out[pos] <- mapLinear(vals[pos], low, high, col)
+    if (any(neg)) out[neg] <- mapLinear(-vals[neg], low, high, rCol)
+  } else {
+    out[ok] <- mapLinear(vals[ok], low, high, col)
+  }
+  out
+}
+
+# Combine colour strings with per-voxel opacity weights and an alpha ceiling.
+# Keeps w == 0 as #RRGGBB00 and NA/non-finite entries as NA_character_.
+applyVoxelAlpha <- function(colours, weights, alphaCeiling = 1) {
+  out <- rep(NA_character_, length(colours))
+  keep <- !is.na(colours) & is.finite(weights)
+  if (!any(keep)) return(out)
+  m <- col2rgb(colours[keep], alpha = TRUE)
+  a <- as.integer(floor(m[4, ] * weights[keep] * alphaCeiling))
+  a <- pmin(pmax(a, 0L), 255L)
+  out[keep] <- rgb(m[1, ], m[2, ], m[3, ], alpha = a, maxColorValue = 255)
+  out
+}
+
+# Render one slice with transparent thresholding as a single RGBA rasterGrob.
+sliceThresholdImage <- function(volume,
+                                dimension = 2,
+                                slice = NULL,
+                                low = NULL,
+                                high = NULL,
+                                col = defaultCol(),
+                                symmetric = FALSE,
+                                rCol = defaultRCol(),
+                                alphaCeiling = 1,
+                                thresholdVolume = NULL,
+                                t_low = 0,
+                                t_high = 1,
+                                fadeFn = function(u) u^2,
+                                scaleMode = "positive",
+                                interpolate = TRUE,
+                                vp = NULL,
+                                rotate = 0,
+                                flip = "none") {
+  valSlice <- getSlice(volume, slice, dimension, rotate, flip)
+  sliceDims <- dim(valSlice)
+
+  if (!is.null(thresholdVolume)) {
+    rawMag <- getSlice(thresholdVolume, slice, dimension, rotate, flip)
+    magSlice <- abs(rawMag)
+  } else {
+    magSlice <- switch(scaleMode,
+                       symmetric = abs(valSlice),
+                       diverging = abs(valSlice),
+                       positive = pmax(valSlice, 0),
+                       negative = pmax(-valSlice, 0),
+                       abs(valSlice))
+    if (is.numeric(valSlice)) magSlice[!is.finite(valSlice)] <- NA_real_
+  }
+
+  weights <- computeFadeWeights(as.vector(magSlice), t_low, t_high, fadeFn)
+
+  if (is.character(valSlice)) {
+    colours <- as.vector(valSlice)
+  } else {
+    colours <- mapValuesToColours(as.vector(valSlice), low, high, col,
+                                  rCol = rCol, symmetric = symmetric)
+  }
+
+  colourizedSlice <- applyVoxelAlpha(colours, weights, alphaCeiling = alphaCeiling)
+  dim(colourizedSlice) <- sliceDims
+
+  if (getOption("RMINC_flip_image", TRUE))
+    colourizedSlice <- colourizedSlice[, sliceDims[2]:1, drop = FALSE]
+  colourizedSlice <- t(colourizedSlice)
+  g <- rasterGrob(colourizedSlice, vp = vp,
+                  width = unit(sliceDims[1], "native"),
+                  height = unit(sliceDims[2], "native"),
+                  interpolate = interpolate)
+  gList(g)
+}
+
 # Native y position for a y position measured from the first voxel row.
 # sliceImage() puts the first row at the bottom when the RMINC_flip_image
 # option is TRUE (the default) and at the top when it is FALSE; contours and
