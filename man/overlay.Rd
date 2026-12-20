@@ -67,16 +67,16 @@ Differs from anatomy in that the background is transparent.
 }
 \examples{
 v <- exampleVolumes()
-sliceSeries(nrow = 1, ncol = 4, begin = 10, end = 40) \%>\%
-  anatomy(v$anatomy, low = 600, high = 1400) \%>\%
-  overlay(v$stats, low = 2, high = 6, symmetric = TRUE) \%>\%
+sliceSeries(nrow = 1, ncol = 4, begin = 34, end = 88) \%>\%
+  anatomy(v$anatomy, low = 30, high = 95) \%>\%
+  overlay(v$stats, low = 3, high = 8, symmetric = TRUE) \%>\%
   legend("t-statistics") \%>\%
   draw()
 
 # labels as an overlay, with sharp edges
-sliceSeries(nrow = 1, ncol = 4, begin = 10, end = 40) \%>\%
-  anatomy(v$anatomy, low = 600, high = 1400) \%>\%
-  overlay(v$labels, low = 1, high = 2, col = c("blue", "orange"),
+sliceSeries(nrow = 1, ncol = 4, begin = 34, end = 88) \%>\%
+  anatomy(v$anatomy, low = 30, high = 95) \%>\%
+  overlay(v$labels, low = 1, high = 2, col = c("steelblue", "orange"),
           alpha = 0.4, interpolate = FALSE) \%>\%
   draw()
 }

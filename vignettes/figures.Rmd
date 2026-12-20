@@ -13,7 +13,7 @@ vignette: >
 knitr::opts_chunk$set(fig.width = 6, fig.height = 4, dpi = 72)
 ```
 
-MRIcrotome draws figures from 3D arrays. This vignette uses the volumes that `exampleVolumes()` returns: _anatVol_, a real cut-out of a mouse brain MRI from the RMINC test data, _stats_, a made-up map of t-statistics in the same space, and _labels_, which divides the anatomy by intensity into dark (1) and light (2) tissue. (Note for RMINC users: with your own data, _anatVol_ and _stats_ would be the output of _mincArray_.)
+MRIcrotome draws figures from 3D arrays. This vignette uses the real 2 mm pediatric MRI volumes that `exampleVolumes()` returns (from the NIHPD Objective 2 templates): _anatVol_, a 44--60 month T1-weighted head template, _stats_, voxelwise `T2w ~ age` t-statistics across 11 age bins from 0 to 60 months, _effect_, the corresponding monthly slope, and _labels_, brain tissue classes (0 outside the brain mask, 1 for cerebrospinal fluid and grey matter, 2 for white matter). (Note for RMINC users: with your own data, _anatVol_ and _stats_ would be the output of _mincArray_.)
 
 ```{r}
 library(grid)
@@ -36,28 +36,28 @@ Starting off with the simplest figure; a coronal slice through the brain.
 
 
 ```{r}
-sliceSeries(nrow = 1, slices=25) %>% 
-  anatomy(anatVol, low=700, high=1400) %>% 
+sliceSeries(nrow = 1, slices = 60) %>%
+  anatomy(anatVol, low = 30, high = 95) %>%
   draw()
 ```
 
-That's the basic anatomy of displaying MRI anatomy. It always begins with a call to sliceSeries, following by a call to anatomy, and finally the command to draw the results.
+That's the basic anatomy of displaying MRI anatomy. It always begins with a call to `sliceSeries`, followed by a call to `anatomy`, and finally the command to `draw` the results.
 
 Let's prettify it, and overlay the stats.
 
 ```{r}
-sliceSeries(nrow = 1, slices=25) %>% 
-  anatomy(anatVol, low=700, high=1400) %>% 
-  overlay(stats, low=2, high=6, symmetric = TRUE) %>%
+sliceSeries(nrow = 1, slices = 60) %>%
+  anatomy(anatVol, low = 30, high = 95) %>%
+  overlay(stats, low = 3, high = 8, symmetric = TRUE) %>%
   draw()
 ```
 
 So far, so good. A legend would be nice, though.
 
 ```{r}
-sliceSeries(nrow = 1, begin=20, end=35) %>% 
-  anatomy(anatVol, low=700, high=1400) %>% 
-  overlay(stats, low=2, high=6, symmetric = TRUE) %>%
+sliceSeries(nrow = 1, slices = 60) %>%
+  anatomy(anatVol, low = 30, high = 95) %>%
+  overlay(stats, low = 3, high = 8, symmetric = TRUE) %>%
   legend("t-statistics") %>%
   draw()
 ```
@@ -65,9 +65,10 @@ sliceSeries(nrow = 1, begin=20, end=35) %>%
 The command is called sliceSeries for a reason ...
 
 ```{r}
-sliceSeries(nrow = 5, ncol=5, begin=5, end=45) %>% 
-  anatomy(anatVol, low=700, high=1400) %>% 
-  overlay(stats, low=2, high=6, symmetric = TRUE) %>%
+bounds <- maskBounds(labels > 0, dimension = 2, padding = 0)
+sliceSeries(nrow = 5, ncol = 5, begin = bounds["begin"], end = bounds["end"]) %>%
+  anatomy(anatVol, low = 30, high = 95) %>%
+  overlay(stats, low = 3, high = 8, symmetric = TRUE) %>%
   legend("t-statistics") %>%
   draw()
 ```
@@ -75,11 +76,11 @@ sliceSeries(nrow = 5, ncol=5, begin=5, end=45) %>%
 You can also have more than one slice series:
 
 ```{r, fig.width=3, fig.height=6}
-sliceSeries(nrow = 8, begin=5, end=45) %>% 
-  anatomy(anatVol, low=700, high=1400) %>% 
+sliceSeries(nrow = 8, begin = 30, end = 92) %>%
+  anatomy(anatVol, low = 30, high = 95) %>%
   sliceSeries() %>% # if no arguments are specified, reuse previous sliceSeries args
   anatomy() %>% # if no arguments are specified, reuse previous anatomy call
-  overlay(stats, low=2, high=6, symmetric = TRUE) %>%
+  overlay(stats, low = 3, high = 8, symmetric = TRUE) %>%
   legend("t-statistics") %>%
   draw()
 ```
@@ -87,12 +88,12 @@ sliceSeries(nrow = 8, begin=5, end=45) %>%
 And with some titles:
 
 ```{r, fig.width=3, fig.height=6}
-sliceSeries(nrow = 8, begin=5, end=45) %>% 
-  anatomy(anatVol, low=700, high=1400) %>% 
+sliceSeries(nrow = 8, begin = 30, end = 92) %>%
+  anatomy(anatVol, low = 30, high = 95) %>%
   addtitle("Anatomy") %>%
   sliceSeries() %>%
   anatomy() %>%
-  overlay(stats, low=2, high=6, symmetric = TRUE) %>%
+  overlay(stats, low = 3, high = 8, symmetric = TRUE) %>%
   addtitle("Stats") %>%
   legend("t-statistics") %>%
   draw()
@@ -101,12 +102,12 @@ sliceSeries(nrow = 8, begin=5, end=45) %>%
 And change the layout orientation
 
 ```{r, fig.width=8, fig.height=2}
-sliceSeries(ncol = 8, begin=5, end=45) %>% 
-  anatomy(anatVol, low=700, high=1400) %>% 
+sliceSeries(ncol = 8, begin = 30, end = 92) %>%
+  anatomy(anatVol, low = 30, high = 95) %>%
   addtitle("Anatomy") %>%
   sliceSeries() %>%
   anatomy() %>%
-  overlay(stats, low=2, high=6, symmetric = TRUE) %>%
+  overlay(stats, low = 3, high = 8, symmetric = TRUE) %>%
   addtitle("Stats") %>%
   legend("t-statistics") %>%
   draw(layout = "row")
@@ -115,13 +116,13 @@ sliceSeries(ncol = 8, begin=5, end=45) %>%
 Multiple legends
 
 ```{r, fig.width=8, fig.height=2}
-sliceSeries(ncol = 8, begin=5, end=45) %>% 
-  anatomy(anatVol, low=700, high=1400) %>% 
+sliceSeries(ncol = 8, begin = 30, end = 92) %>%
+  anatomy(anatVol, low = 30, high = 95) %>%
   addtitle("Anatomy") %>%
   legend() %>%
   sliceSeries() %>%
   anatomy() %>%
-  overlay(stats, low=2, high=6, symmetric = TRUE) %>%
+  overlay(stats, low = 3, high = 8, symmetric = TRUE) %>%
   addtitle("Stats") %>%
   legend("t-statistics") %>%
   draw(layout = "row")
@@ -130,13 +131,13 @@ sliceSeries(ncol = 8, begin=5, end=45) %>%
 Let's do multiple legends on the same slice series, going with a column layout. A reused `anatomy()` can have its own legend too.
 
 ```{r, fig.width=3, fig.height=6}
-sliceSeries(nrow = 8, begin=5, end=45) %>% 
-  anatomy(anatVol, low=700, high=1400) %>% 
+sliceSeries(nrow = 8, begin = 30, end = 92) %>%
+  anatomy(anatVol, low = 30, high = 95) %>%
   addtitle("Anatomy") %>%
   sliceSeries() %>%
   anatomy() %>%
   legend() %>%
-  overlay(stats, low=2, high=6, symmetric = TRUE) %>%
+  overlay(stats, low = 3, high = 8, symmetric = TRUE) %>%
   addtitle("Stats") %>%
   legend("t-statistics") %>%
   draw()
@@ -145,72 +146,72 @@ sliceSeries(nrow = 8, begin=5, end=45) %>%
 It can also do contours
 
 ```{r}
-sliceSeries(nrow = 1, begin=20, end=35) %>% 
-  anatomy(anatVol, low=700, high=1400) %>% 
-  contours(anatVol, levels=c(1000, 1400), col="blue") %>%
+sliceSeries(nrow = 1, slices = 60) %>%
+  anatomy(anatVol, low = 30, high = 95) %>%
+  contours(anatVol, levels = c(55, 85), col = "blue") %>%
   draw()
 ```
 
 Of course contours can be mixed with sliceSeries as you please
 
 ```{r}
-sliceSeries(nrow = 1, begin=20, end=35) %>% 
-  anatomy(anatVol, low=700, high=1400) %>% 
+sliceSeries(nrow = 1, slices = 60) %>%
+  anatomy(anatVol, low = 30, high = 95) %>%
   sliceSeries() %>%
   anatomy() %>%
-  contours(anatVol, levels=c(1000, 1400), col="blue") %>%
+  contours(anatVol, levels = c(55, 85), col = "blue") %>%
   sliceSeries() %>%
-  contours(anatVol, levels=c(1000, 1400), col="blue") %>%
+  contours(anatVol, levels = c(55, 85), col = "blue") %>%
   draw()
 ```
 
 Contours can be given different colours, linetypes, and widths
 
 ```{r}
-sliceSeries(nrow = 1, begin=20, end=35) %>% 
-  contours(anatVol, levels=c(1000, 1400), col=c("blue", "red"), lwd=1:2, lty=c(1,3)) %>%
+sliceSeries(nrow = 1, slices = 60) %>%
+  contours(anatVol, levels = c(55, 85), col = c("blue", "red"), lwd = 1:2, lty = c(1, 3)) %>%
   draw()
 ```
 
 The most likely use is combined with stats - let's highlight the most significant:
 
 ```{r}
-sliceSeries(nrow = 1, begin=20, end=35) %>% 
-  anatomy(anatVol, low=700, high=1400) %>% 
-  overlay(stats, low=2, high=6, symmetric = TRUE) %>%
+sliceSeries(nrow = 1, slices = 60) %>%
+  anatomy(anatVol, low = 30, high = 95) %>%
+  overlay(stats, low = 3, high = 8, symmetric = TRUE) %>%
   legend("t-statistics") %>%
-  contours(abs(stats), levels=c(3,5), lwd=2, lty=c(3,1), col="green") %>%
+  contours(abs(stats), levels = c(4, 7), lwd = 2, lty = c(3, 1), col = "green") %>%
   draw()
 ```
 
 Contours can of course have legends, too.
 
 ```{r}
-sliceSeries(nrow = 1, begin=20, end=35) %>% 
-  anatomy(anatVol, low=700, high=1400) %>% 
-  overlay(stats, low=2, high=6, symmetric = TRUE) %>%
+sliceSeries(nrow = 1, slices = 60) %>%
+  anatomy(anatVol, low = 30, high = 95) %>%
+  overlay(stats, low = 3, high = 8, symmetric = TRUE) %>%
   legend("t-statistics") %>%
-  contours(abs(stats), levels=c(3,5), lwd=2, lty=c(3,1), col="green") %>%
+  contours(abs(stats), levels = c(4, 7), lwd = 2, lty = c(3, 1), col = "green") %>%
   legend("Most sig.") %>%
   draw()
 ```
 
-Contours can also outline regions of a volume of labels, such as an atlas or a segmentation. Here label 1 (the dark tissue) is outlined; the legend shows the label value.
+Contours can also outline regions of a volume of labels, such as an atlas or a segmentation. Here label 2 (white matter) is outlined; the legend shows the label value.
 
 ```{r}
-sliceSeries(nrow = 1, begin=20, end=35) %>% 
-  anatomy(anatVol, low=700, high=1400) %>% 
-  contours(labels, labels = 1, col = "magenta") %>%
-  legend("dark tissue") %>%
+sliceSeries(nrow = 1, slices = 60) %>%
+  anatomy(anatVol, low = 30, high = 95) %>%
+  contours(labels, labels = 2, col = "magenta") %>%
+  legend("white matter") %>%
   draw()
 ```
 
 And contours can take on any colour scale
 
 ```{r}
-sliceSeries(nrow = 1, begin=20, end=35) %>% 
-  anatomy(anatVol, low=700, high=1400) %>% 
-  contours(abs(stats), levels=2:6, col=topo.colors(255), lty=3) %>%
+sliceSeries(nrow = 1, slices = 60) %>%
+  anatomy(anatVol, low = 30, high = 95) %>%
+  contours(abs(stats), levels = 3:7, col = topo.colors(255), lty = 3) %>%
   legend("t statistics") %>%
   draw()
 ```
@@ -218,89 +219,87 @@ sliceSeries(nrow = 1, begin=20, end=35) %>%
 And of course works in slice series with multiple slices too
 
 ```{r}
-sliceSeries(nrow=5, ncol=6, begin=3, end=48) %>%
-  contours(anatVol, levels=c(1000, 1200, 1500), col=gray.colors(255)) %>%
+sliceSeries(nrow = 5, ncol = 6, begin = 26, end = 96) %>%
+  contours(anatVol, levels = c(55, 75, 85), col = gray.colors(255)) %>%
   draw()
 ```
 
 Opacity can be controlled with the alpha parameter to anatomy and overlay:
 
 ```{r}
-sliceSeries(nrow=5, begin=15, end=35) %>%
-  anatomy(anatVol, low=700, high=1400) %>%
-  overlay(stats, 2, 6, symmetric = TRUE, alpha=0.1) %>%
+sliceSeries(nrow = 5, begin = 34, end = 88) %>%
+  anatomy(anatVol, low = 30, high = 95) %>%
+  overlay(stats, 3, 8, symmetric = TRUE, alpha = 0.1) %>%
   addtitle("alpha=0.1") %>%
   sliceSeries() %>% anatomy() %>%
-  overlay(stats, 2, 6, symmetric = TRUE, alpha=0.5) %>%
-  addtitle("alpha=0.5") %>%  
+  overlay(stats, 3, 8, symmetric = TRUE, alpha = 0.5) %>%
+  addtitle("alpha=0.5") %>%
   sliceSeries() %>% anatomy() %>%
-  overlay(stats, 2, 6, symmetric = TRUE, alpha=0.9) %>%
-  addtitle("alpha=0.9") %>%  
+  overlay(stats, 3, 8, symmetric = TRUE, alpha = 0.9) %>%
+  addtitle("alpha=0.9") %>%
   draw()
 ```
 
 And you can add indicators of your slice selection
 
 ```{r}
-sliceSeries(nrow=5, begin=15, end=35) %>%
-  anatomy(anatVol, low=700, high=1400) %>%
-  overlay(stats, 2, 6, symmetric = TRUE, alpha=0.1) %>%
+sliceSeries(nrow = 5, begin = 34, end = 88) %>%
+  anatomy(anatVol, low = 30, high = 95) %>%
+  overlay(stats, 3, 8, symmetric = TRUE, alpha = 0.1) %>%
   addtitle("alpha=0.1") %>%
   sliceSeries() %>% anatomy() %>%
-  overlay(stats, 2, 6, symmetric = TRUE, alpha=0.5) %>%
-  addtitle("alpha=0.5") %>%  
+  overlay(stats, 3, 8, symmetric = TRUE, alpha = 0.5) %>%
+  addtitle("alpha=0.5") %>%
   sliceSeries() %>% anatomy() %>%
-  overlay(stats, 2, 6, symmetric = TRUE, alpha=0.9) %>%
-  addtitle("alpha=0.9") %>%  
+  overlay(stats, 3, 8, symmetric = TRUE, alpha = 0.9) %>%
+  addtitle("alpha=0.9") %>%
   legend("t-statistics") %>%
-  contourSliceIndicator(anatVol, c(700, 1400)) %>%
+  contourSliceIndicator(anatVol, c(55, 85)) %>%
   draw()
 ```
 
 If you'd rather display a slice underneath the slice indicators, you can do that too
 
 ```{r}
-sliceSeries(nrow=5, begin=15, end=35) %>%
-  anatomy(anatVol, low=700, high=1400) %>%
-  overlay(stats, 2, 6, symmetric = TRUE, alpha=0.1) %>%
+sliceSeries(nrow = 5, begin = 34, end = 88) %>%
+  anatomy(anatVol, low = 30, high = 95) %>%
+  overlay(stats, 3, 8, symmetric = TRUE, alpha = 0.1) %>%
   addtitle("alpha=0.1") %>%
   sliceSeries() %>% anatomy() %>%
-  overlay(stats, 2, 6, symmetric = TRUE, alpha=0.5) %>%
-  addtitle("alpha=0.5") %>%  
+  overlay(stats, 3, 8, symmetric = TRUE, alpha = 0.5) %>%
+  addtitle("alpha=0.5") %>%
   sliceSeries() %>% anatomy() %>%
-  overlay(stats, 2, 6, symmetric = TRUE, alpha=0.9) %>%
-  addtitle("alpha=0.9") %>%  
+  overlay(stats, 3, 8, symmetric = TRUE, alpha = 0.9) %>%
+  addtitle("alpha=0.9") %>%
   legend("t-statistics") %>%
-  anatomySliceIndicator(anatVol, 700, 1400) %>%
+  anatomySliceIndicator(anatVol, 30, 95) %>%
   draw()
 ```
 
 Let's see some possible permutations of slice dimensions and sliceIndicator dimensions
 
 ```{r, fig.width=4}
-sliceSeries(nrow=5, begin=15, end=35) %>%
-  anatomy(anatVol, low=700, high=1400) %>%
+sliceSeries(nrow = 5, begin = 34, end = 88) %>%
+  anatomy(anatVol, low = 30, high = 95) %>%
   legend("intensity") %>%
-  contourSliceIndicator(anatVol,c(700, 1400)) %>%
+  contourSliceIndicator(anatVol, c(55, 85)) %>%
   draw()
 
-sliceSeries(nrow=5, begin=15, end=35, dimension = 1) %>%
-  anatomy(anatVol, low=700, high=1400) %>%
+sliceSeries(nrow = 5, begin = 26, end = 72, dimension = 1) %>%
+  anatomy(anatVol, low = 30, high = 95) %>%
   legend("intensity") %>%
-  contourSliceIndicator(anatVol, c(700, 1400)) %>%
+  contourSliceIndicator(anatVol, c(55, 85)) %>%
   draw()
 
-sliceSeries(nrow=5, begin=10, end=40, dimension = 3) %>%
-  anatomy(anatVol, low=700, high=1400) %>%
+sliceSeries(nrow = 5, begin = 20, end = 58, dimension = 3) %>%
+  anatomy(anatVol, low = 30, high = 95) %>%
   legend("intensity") %>%
-  contourSliceIndicator(anatVol, c(700, 1400)) %>%
+  contourSliceIndicator(anatVol, c(55, 85)) %>%
   draw()
 
-sliceSeries(nrow=5, begin=10, end=40, dimension = 3) %>%
-  anatomy(anatVol, low=700, high=1400) %>%
+sliceSeries(nrow = 5, begin = 20, end = 58, dimension = 3) %>%
+  anatomy(anatVol, low = 30, high = 95) %>%
   legend("intensity") %>%
-  contourSliceIndicator(anatVol, c(700, 1400), dimension = 2) %>%
+  contourSliceIndicator(anatVol, c(55, 85), dimension = 2) %>%
   draw()
-
 ```
-

@@ -78,20 +78,20 @@ validateVolume <- function(volume) {
 #'
 #' @examples
 #' v <- exampleVolumes()
-#' sliceSeries(nrow = 1, ncol = 4, begin = 10, end = 40) %>%
-#'   anatomy(v$anatomy, low = 600, high = 1400) %>%
-#'   overlay(v$stats, low = 2, high = 6, symmetric = TRUE) %>%
+#' sliceSeries(nrow = 1, ncol = 4, begin = 34, end = 88) %>%
+#'   anatomy(v$anatomy, low = 30, high = 95) %>%
+#'   overlay(v$stats, low = 3, high = 8, symmetric = TRUE) %>%
 #'   legend("t-statistics") %>%
 #'   draw()
 #'
 #' # explicit slices; ncol is calculated from their number
-#' sliceSeries(nrow = 1, slices = c(15, 25, 35)) %>%
-#'   anatomy(v$anatomy, low = 600, high = 1400) %>%
+#' sliceSeries(nrow = 1, slices = c(40, 60, 80)) %>%
+#'   anatomy(v$anatomy, low = 30, high = 95) %>%
 #'   draw()
 #'
 #' # the same slices turned a quarter turn, then mirrored
-#' sliceSeries(nrow = 1, slices = c(15, 25, 35), rotate = 90) %>%
-#'   anatomy(v$anatomy, low = 600, high = 1400) %>%
+#' sliceSeries(nrow = 1, slices = c(40, 60, 80), rotate = 90) %>%
+#'   anatomy(v$anatomy, low = 30, high = 95) %>%
 #'   sliceSeries(flip = "horizontal") %>%
 #'   anatomy() %>%
 #'   draw()
@@ -196,11 +196,11 @@ sliceSeries <- function(ssm=NULL,
 #'
 #' @examples
 #' v <- exampleVolumes()
-#' darkTissue <- v$labels == 1
-#' bounds <- maskBounds(darkTissue, dimension = 2, padding = 2)
+#' whiteMatter <- v$labels == 2
+#' bounds <- maskBounds(whiteMatter, dimension = 2, padding = 2)
 #' bounds
 #' sliceSeries(nrow = 1, ncol = 4, begin = bounds["begin"], end = bounds["end"]) %>%
-#'   anatomy(v$anatomy, low = 600, high = 1400) %>%
+#'   anatomy(v$anatomy, low = 30, high = 95) %>%
 #'   draw()
 maskBounds <- function(mask, dimension, padding = 10) {
   if (!is.array(mask) || length(dim(mask)) != 3)
@@ -355,14 +355,14 @@ makeSlices <- function(ss, volume) {
 #'
 #' @examples
 #' v <- exampleVolumes()
-#' sliceSeries(nrow = 1, ncol = 4, begin = 10, end = 40) %>%
-#'   anatomy(v$anatomy, low = 600, high = 1400) %>%
+#' sliceSeries(nrow = 1, ncol = 4, begin = 34, end = 88) %>%
+#'   anatomy(v$anatomy, low = 30, high = 95) %>%
 #'   draw()
 #'
 #' # reuse the anatomy in a second series along another dimension
-#' sliceSeries(nrow = 1, ncol = 4, begin = 10, end = 40) %>%
-#'   anatomy(v$anatomy, low = 600, high = 1400) %>%
-#'   sliceSeries(dimension = 1) %>%
+#' sliceSeries(nrow = 1, ncol = 4, begin = 34, end = 88) %>%
+#'   anatomy(v$anatomy, low = 30, high = 95) %>%
+#'   sliceSeries(dimension = 1, begin = 26, end = 72) %>%
 #'   anatomy() %>%
 #'   draw()
 anatomy <- function(ssm, volume=NULL, low=NULL, high=NULL,
@@ -427,16 +427,16 @@ anatomy <- function(ssm, volume=NULL, low=NULL, high=NULL,
 #'
 #' @examples
 #' v <- exampleVolumes()
-#' sliceSeries(nrow = 1, ncol = 4, begin = 10, end = 40) %>%
-#'   anatomy(v$anatomy, low = 600, high = 1400) %>%
-#'   overlay(v$stats, low = 2, high = 6, symmetric = TRUE) %>%
+#' sliceSeries(nrow = 1, ncol = 4, begin = 34, end = 88) %>%
+#'   anatomy(v$anatomy, low = 30, high = 95) %>%
+#'   overlay(v$stats, low = 3, high = 8, symmetric = TRUE) %>%
 #'   legend("t-statistics") %>%
 #'   draw()
 #'
 #' # labels as an overlay, with sharp edges
-#' sliceSeries(nrow = 1, ncol = 4, begin = 10, end = 40) %>%
-#'   anatomy(v$anatomy, low = 600, high = 1400) %>%
-#'   overlay(v$labels, low = 1, high = 2, col = c("blue", "orange"),
+#' sliceSeries(nrow = 1, ncol = 4, begin = 34, end = 88) %>%
+#'   anatomy(v$anatomy, low = 30, high = 95) %>%
+#'   overlay(v$labels, low = 1, high = 2, col = c("steelblue", "orange"),
 #'           alpha = 0.4, interpolate = FALSE) %>%
 #'   draw()
 overlay <- function(ssm, volume, low=NULL, high=NULL, col=defaultCol(),
@@ -464,12 +464,12 @@ overlay <- function(ssm, volume, low=NULL, high=NULL, col=defaultCol(),
 #'
 #' @examples
 #' v <- exampleVolumes()
-#' sliceSeries(nrow = 4, begin = 10, end = 40) %>%
-#'   anatomy(v$anatomy, low = 600, high = 1400) %>%
+#' sliceSeries(nrow = 4, begin = 34, end = 88) %>%
+#'   anatomy(v$anatomy, low = 30, high = 95) %>%
 #'   addtitle("Anatomy") %>%
 #'   sliceSeries() %>%
 #'   anatomy() %>%
-#'   overlay(v$stats, low = 2, high = 6, symmetric = TRUE) %>%
+#'   overlay(v$stats, low = 3, high = 8, symmetric = TRUE) %>%
 #'   addtitle("Stats") %>%
 #'   legend("t-statistics") %>%
 #'   draw()
@@ -518,26 +518,26 @@ addtitle <- function(ssm, title, side = "right") {
 #'
 #' @examples
 #' v <- exampleVolumes()
-#' sliceSeries(nrow = 4, begin = 10, end = 40) %>%
-#'   anatomy(v$anatomy, low = 600, high = 1400) %>%
+#' sliceSeries(nrow = 4, begin = 34, end = 88) %>%
+#'   anatomy(v$anatomy, low = 30, high = 95) %>%
 #'   addtitle("Anatomy") %>%
 #'   sliceSeries() %>%
 #'   anatomy() %>%
-#'   overlay(v$stats, low = 2, high = 6, symmetric = TRUE) %>%
+#'   overlay(v$stats, low = 3, high = 8, symmetric = TRUE) %>%
 #'   addtitle("Stats") %>%
 #'   legend("t-statistics") %>%
 #'   draw()
 #'
 #' # one colour bar for three views drawn as rows
-#' sliceSeries(nrow = 1, ncol = 5, begin = 10, end = 40, dimension = 2) %>%
-#'   anatomy(v$anatomy, low = 600, high = 1400) %>%
-#'   overlay(v$stats, low = 2, high = 6, symmetric = TRUE) %>%
-#'   sliceSeries(dimension = 1) %>%
+#' sliceSeries(nrow = 1, ncol = 5, begin = 34, end = 88, dimension = 2) %>%
+#'   anatomy(v$anatomy, low = 30, high = 95) %>%
+#'   overlay(v$stats, low = 3, high = 8, symmetric = TRUE) %>%
+#'   sliceSeries(dimension = 1, begin = 26, end = 72) %>%
 #'   anatomy() %>%
-#'   overlay(v$stats, low = 2, high = 6, symmetric = TRUE) %>%
-#'   sliceSeries(dimension = 3) %>%
+#'   overlay(v$stats, low = 3, high = 8, symmetric = TRUE) %>%
+#'   sliceSeries(dimension = 3, begin = 20, end = 58) %>%
 #'   anatomy() %>%
-#'   overlay(v$stats, low = 2, high = 6, symmetric = TRUE) %>%
+#'   overlay(v$stats, low = 3, high = 8, symmetric = TRUE) %>%
 #'   legend("t-statistics", global = TRUE) %>%
 #'   draw(layout = "row")
 legend <- function(ssm, description=NULL, global=FALSE, digits=3) {
@@ -634,19 +634,19 @@ slice <- function(ssm, volume, low, high, col, underTransparent = FALSE, symmetr
 #'
 #' @examples
 #' v <- exampleVolumes()
-#' sliceSeries(nrow = 1, ncol = 4, begin = 10, end = 40) %>%
-#'   anatomy(v$anatomy, low = 600, high = 1400) %>%
-#'   overlay(v$stats, low = 2, high = 6, symmetric = TRUE) %>%
+#' sliceSeries(nrow = 1, ncol = 4, begin = 34, end = 88) %>%
+#'   anatomy(v$anatomy, low = 30, high = 95) %>%
+#'   overlay(v$stats, low = 3, high = 8, symmetric = TRUE) %>%
 #'   legend("t-statistics") %>%
-#'   contours(abs(v$stats), levels = c(3, 5), lwd = 2, lty = c(3, 1), col = "green") %>%
+#'   contours(abs(v$stats), levels = c(4, 7), lwd = 2, lty = c(3, 1), col = "green") %>%
 #'   legend("|t|") %>%
 #'   draw()
 #'
-#' # outline label 1 (dark tissue) of a volume of labels
-#' sliceSeries(nrow = 1, ncol = 4, begin = 10, end = 40) %>%
-#'   anatomy(v$anatomy, low = 600, high = 1400) %>%
-#'   contours(v$labels, labels = 1, col = "magenta") %>%
-#'   legend("dark tissue") %>%
+#' # outline label 2 (white matter) of a volume of labels
+#' sliceSeries(nrow = 1, ncol = 4, begin = 34, end = 88) %>%
+#'   anatomy(v$anatomy, low = 30, high = 95) %>%
+#'   contours(v$labels, labels = 2, col = "magenta") %>%
+#'   legend("white matter") %>%
 #'   draw()
 contours <- function(ssm, volume, levels=NULL, col="red", lty=1, lwd=1, name="contours", labels=NULL) {
   if (!is.null(labels) && !is.null(levels)) stop("Cannot specify both 'levels' and 'labels'")
@@ -706,11 +706,11 @@ contours <- function(ssm, volume, levels=NULL, col="red", lty=1, lwd=1, name="co
 #'
 #' @examples
 #' v <- exampleVolumes()
-#' sliceSeries(nrow = 1, ncol = 4, begin = 10, end = 40) %>%
-#'   anatomy(v$anatomy, low = 600, high = 1400) %>%
-#'   overlay(v$stats, low = 2, high = 6, symmetric = TRUE) %>%
+#' sliceSeries(nrow = 1, ncol = 4, begin = 34, end = 88) %>%
+#'   anatomy(v$anatomy, low = 30, high = 95) %>%
+#'   overlay(v$stats, low = 3, high = 8, symmetric = TRUE) %>%
 #'   legend("t-statistics") %>%
-#'   anatomySliceIndicator(v$anatomy, 600, 1400) %>%
+#'   anatomySliceIndicator(v$anatomy, 30, 95) %>%
 #'   draw()
 anatomySliceIndicator <- function(ssm, volume, low, high, dimension=NULL,
                                   slice=NULL, col=gray.colors(255, start=0),
@@ -750,11 +750,11 @@ anatomySliceIndicator <- function(ssm, volume, low, high, dimension=NULL,
 #'
 #' @examples
 #' v <- exampleVolumes()
-#' sliceSeries(nrow = 1, ncol = 4, begin = 10, end = 40) %>%
-#'   anatomy(v$anatomy, low = 600, high = 1400) %>%
-#'   overlay(v$stats, low = 2, high = 6, symmetric = TRUE) %>%
+#' sliceSeries(nrow = 1, ncol = 4, begin = 34, end = 88) %>%
+#'   anatomy(v$anatomy, low = 30, high = 95) %>%
+#'   overlay(v$stats, low = 3, high = 8, symmetric = TRUE) %>%
 #'   legend("t-statistics") %>%
-#'   contourSliceIndicator(v$anatomy, levels = 1030, col = "gray30") %>%
+#'   contourSliceIndicator(v$anatomy, levels = c(55, 85), col = "gray30") %>%
 #'   draw()
 contourSliceIndicator <- function(ssm, volume, levels, dimension=NULL, slice=NULL, col="red", lty=1, lwd=1, lineColour="black") {
   validateVolume(volume)
@@ -929,11 +929,11 @@ checkHasLayers <- function(ssm) {
 #'
 #' @examples
 #' v <- exampleVolumes()
-#' g <- sliceSeries(nrow = 1, ncol = 4, begin = 10, end = 40) %>%
-#'   anatomy(v$anatomy, low = 600, high = 1400) %>%
-#'   overlay(v$stats, low = 2, high = 6, symmetric = TRUE) %>%
+#' g <- sliceSeries(nrow = 1, ncol = 4, begin = 34, end = 88) %>%
+#'   anatomy(v$anatomy, low = 30, high = 95) %>%
+#'   overlay(v$stats, low = 3, high = 8, symmetric = TRUE) %>%
 #'   legend("t-statistics") %>%
-#'   anatomySliceIndicator(v$anatomy, 600, 1400) %>%
+#'   anatomySliceIndicator(v$anatomy, 30, 95) %>%
 #'   grobify()
 #' grid::grid.newpage()
 #' grid::grid.draw(g)
@@ -1057,15 +1057,15 @@ grobifyByColumn <- function(ssm, titlePars = gpar(), legendPars = gpar(), bgCol 
 #'
 #' @examples
 #' v <- exampleVolumes()
-#' sliceSeries(nrow = 1, ncol = 4, begin = 10, end = 40) %>%
-#'   anatomy(v$anatomy, low = 600, high = 1400) %>%
-#'   overlay(v$stats, low = 2, high = 6, symmetric = TRUE) %>%
+#' sliceSeries(nrow = 1, ncol = 4, begin = 34, end = 88) %>%
+#'   anatomy(v$anatomy, low = 30, high = 95) %>%
+#'   overlay(v$stats, low = 3, high = 8, symmetric = TRUE) %>%
 #'   legend("t-statistics") %>%
 #'   draw()
 #'
 #' # a white page with no black rectangle behind the slices
-#' sliceSeries(nrow = 1, ncol = 4, begin = 10, end = 40) %>%
-#'   anatomy(v$anatomy, low = 600, high = 1400) %>%
+#' sliceSeries(nrow = 1, ncol = 4, begin = 34, end = 88) %>%
+#'   anatomy(v$anatomy, low = 30, high = 95) %>%
 #'   draw(sliceBg = NA)
 draw <- function(ssm, layout="column", ...) {
   grid.newpage()

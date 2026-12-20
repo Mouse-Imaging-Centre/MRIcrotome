@@ -45,10 +45,10 @@ an anatomy slice.
 }
 \examples{
 v <- exampleVolumes()
-sliceSeries(nrow = 1, ncol = 4, begin = 10, end = 40) \%>\%
-  anatomy(v$anatomy, low = 600, high = 1400) \%>\%
-  overlay(v$stats, low = 2, high = 6, symmetric = TRUE) \%>\%
+sliceSeries(nrow = 1, ncol = 4, begin = 34, end = 88) \%>\%
+  anatomy(v$anatomy, low = 30, high = 95) \%>\%
+  overlay(v$stats, low = 3, high = 8, symmetric = TRUE) \%>\%
   legend("t-statistics") \%>\%
-  anatomySliceIndicator(v$anatomy, 600, 1400) \%>\%
+  anatomySliceIndicator(v$anatomy, 30, 95) \%>\%
   draw()
 }

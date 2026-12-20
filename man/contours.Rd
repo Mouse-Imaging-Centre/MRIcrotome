@@ -55,18 +55,18 @@ levels and attributes.
 }
 \examples{
 v <- exampleVolumes()
-sliceSeries(nrow = 1, ncol = 4, begin = 10, end = 40) \%>\%
-  anatomy(v$anatomy, low = 600, high = 1400) \%>\%
-  overlay(v$stats, low = 2, high = 6, symmetric = TRUE) \%>\%
+sliceSeries(nrow = 1, ncol = 4, begin = 34, end = 88) \%>\%
+  anatomy(v$anatomy, low = 30, high = 95) \%>\%
+  overlay(v$stats, low = 3, high = 8, symmetric = TRUE) \%>\%
   legend("t-statistics") \%>\%
-  contours(abs(v$stats), levels = c(3, 5), lwd = 2, lty = c(3, 1), col = "green") \%>\%
+  contours(abs(v$stats), levels = c(4, 7), lwd = 2, lty = c(3, 1), col = "green") \%>\%
   legend("|t|") \%>\%
   draw()
 
-# outline label 1 (dark tissue) of a volume of labels
-sliceSeries(nrow = 1, ncol = 4, begin = 10, end = 40) \%>\%
-  anatomy(v$anatomy, low = 600, high = 1400) \%>\%
-  contours(v$labels, labels = 1, col = "magenta") \%>\%
-  legend("dark tissue") \%>\%
+# outline label 2 (white matter) of a volume of labels
+sliceSeries(nrow = 1, ncol = 4, begin = 34, end = 88) \%>\%
+  anatomy(v$anatomy, low = 30, high = 95) \%>\%
+  contours(v$labels, labels = 2, col = "magenta") \%>\%
+  legend("white matter") \%>\%
   draw()
 }
