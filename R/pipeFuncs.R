@@ -218,6 +218,7 @@ makeSlices <- function(ss, volume) {
                       heights=rep(sliceDims[2], ss$nrow), respect = TRUE)
     ss$seriesVP <- viewport(layout = gl)
   }
+  n <- dim(volume)[ss$dimension]
   fromRange <- is.null(ss$slices)
   if (fromRange) {
     # the defaults are not stored in ss$begin/ss$end, so that a later series
@@ -226,13 +227,27 @@ makeSlices <- function(ss, volume) {
     d <- dim(volume)
     begin <- if (is.null(ss$begin)) 1 else ss$begin
     end <- if (is.null(ss$end)) d[ss$dimension] else ss$end
+    checkBound <- function(x, arg) {
+      if (!is.numeric(x) || length(x) != 1 || !is.finite(x) || x != round(x))
+        stop("'", arg, "' must be one whole number")
+    }
+    checkBound(begin, "begin")
+    checkBound(end, "end")
+    bounds <- c(begin, end)
+    badBounds <- bounds < 1 | bounds > n
+    if (any(badBounds))
+      stop("Slices must be whole numbers from 1 to ", n, " (dimension ", ss$dimension,
+           " of the volume has ", n, " slices). Not valid: ",
+           paste(unique(bounds[badBounds]), collapse = ", "),
+           ". Check 'begin' and 'end'.")
     nslices <- ss$nrow*ss$ncol
     ss$slices <- ceiling(seq(begin, end, length=nslices))
   }
 
-  n <- dim(volume)[ss$dimension]
   s <- ss$slices
-  bad <- is.na(s) | s < 1 | s > n | s != round(s)
+  if (!is.numeric(s) || length(s) == 0)
+    stop("'slices' must be a non-empty vector of whole numbers")
+  bad <- !is.finite(s) | s < 1 | s > n | s != round(s)
   if (any(bad))
     stop("Slices must be whole numbers from 1 to ", n, " (dimension ", ss$dimension,
          " of the volume has ", n, " slices). Not valid: ",
