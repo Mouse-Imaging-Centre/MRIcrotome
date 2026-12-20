@@ -38,7 +38,7 @@ width) that you give.
 }
 \details{
 The calculation follows the layout of \code{\link{grobify}} and
-the 5\\% margin of \code{\link{draw}}. In column layout the series have
+the 5\% margin of \code{\link{draw}}. In column layout the series have
 equal widths, so when their slices have different aspect ratios the
 tallest series sets the height and the others have some padding. In row
 layout the series have equal heights, so the widest series sets the
@@ -56,4 +56,5 @@ f <- tempfile(fileext = ".pdf")
 pdf(f, width = size["width"], height = size["height"])
 draw(fig)
 dev.off()
+unlink(f)
 }

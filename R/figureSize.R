@@ -16,7 +16,7 @@
 #'   size.
 #'
 #' @details The calculation follows the layout of \code{\link{grobify}} and
-#'   the 5\% margin of \code{\link{draw}}. In column layout the series have
+#'   the 5% margin of \code{\link{draw}}. In column layout the series have
 #'   equal widths, so when their slices have different aspect ratios the
 #'   tallest series sets the height and the others have some padding. In row
 #'   layout the series have equal heights, so the widest series sets the
@@ -38,13 +38,16 @@
 #' pdf(f, width = size["width"], height = size["height"])
 #' draw(fig)
 #' dev.off()
+#' unlink(f)
 figureSize <- function(ssm, width = NULL, height = NULL, layout = "column",
                        legendPars = gpar()) {
   if (is.null(width) == is.null(height))
     stop("Give either 'width' or 'height', not both")
   given <- if (is.null(width)) height else width
-  if (!is.numeric(given) || length(given) != 1 || is.na(given) || given <= 0)
-    stop("'width' or 'height' must be one positive number")
+  if (!is.numeric(given) || length(given) != 1 || !is.finite(given) || given <= 0)
+    stop("'width' or 'height' must be one positive finite number")
+  if (!is.null(width)) width <- unname(width)
+  if (!is.null(height)) height <- unname(height)
   layout <- match.arg(layout, c("column", "row"))
   checkHasLayers(ssm)
 
@@ -63,7 +66,7 @@ figureSize <- function(ssm, width = NULL, height = NULL, layout = "column",
       0.2 * any(vapply(ssm$ssl, hasSidePanel, logical(1)))
     # the slice column is fraction * margin * width wide; each of the nseries
     # rows is margin * height / nseries high and must fit the widest series
-    ratio <- nseries * fraction * max(aspect)   # height / width
+    ratio <- nseries * fraction * min(aspect)   # height / width
     if (is.null(height)) return(c(width = width, height = width * ratio))
     return(c(width = height / ratio, height = height))
   }
@@ -89,9 +92,15 @@ figureSize <- function(ssm, width = NULL, height = NULL, layout = "column",
   # (margin * width - legends) / nseries; margin * height = series height + title
   a <- max(aspect) / nseries
   if (is.null(height)) {
+    if (margin * width <= legendInches)
+      stop("'width' (", width, " in) is too small for the legends and margin (need more than ",
+           round(legendInches / margin, 2), " in)")
     h <- (a * (margin * width - legendInches) + titleInches) / margin
     return(c(width = width, height = h))
   }
+  if (margin * height <= titleInches)
+    stop("'height' (", height, " in) is too small for the titles and margin (need more than ",
+         round(titleInches / margin, 2), " in)")
   w <- ((margin * height - titleInches) / a + legendInches) / margin
   c(width = w, height = height)
 }
