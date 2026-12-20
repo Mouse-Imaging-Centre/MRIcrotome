@@ -44,6 +44,7 @@ expect_figure <- function(title, fig) {
   skip_if_not_installed("vdiffr")
   skip_on_cran()
   path <- tempfile(fileext = ".svg")
+  on.exit(unlink(path), add = TRUE)
   vdiffr::write_svg(fig, path, title)
   expect_snapshot_file(path, paste0(title, ".svg"), compare = compareSvgPixels)
 }
