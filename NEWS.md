@@ -7,8 +7,9 @@ since 0.2.0. The numbers are GitHub pull requests and issues.
 
 * `exampleVolumes()` returns three volumes in one space for examples and
   tests: a real cut-out of a mouse brain MRI (from the RMINC test data, with
-  the same copyright holder and licence as this package), a synthetic map of t-statistics, and labels that divide the image by
-  intensity (#66). All examples and the vignette now run on them (#67, #68).
+  the same copyright holder and licence as this package), a synthetic map of
+  t-statistics, and labels that divide the image by intensity (#66). All
+  examples and the vignette now run on them (#67, #68).
 * `sliceSeries()` has `rotate` and `flip` arguments, which turn each slice of
   a series. All layers of the series stay aligned (#71, from #7).
 * `figureSize()` calculates the device size at which the slices fill their
@@ -71,7 +72,7 @@ since 0.2.0. The numbers are GitHub pull requests and issues.
 ## Documentation
 
 * The vignette builds from the package, with figures (#43, #68). A pkgdown
-  site replaces the pre-rendered HTML (#69).
+  site builds the reference pages and vignette (#69).
 * The README documents the native pipe (#38), the slice order and
   orientation (#40), the device size (#41), and that RMINC is needed only to
   read MINC files (#76). The `legend()` help says that it masks
