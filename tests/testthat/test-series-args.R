@@ -13,4 +13,6 @@ test_that("nrow and ncol must be whole numbers of 1 or more", {
   expect_error(sliceSeries(nrow = 0), "'nrow' must be one whole number")
   expect_error(sliceSeries(nrow = 1, ncol = 2.5), "'ncol' must be one whole number")
   expect_error(sliceSeries(nrow = c(1, 2)), "'nrow' must be one whole number")
+  expect_error(sliceSeries(nrow = Inf), "'nrow' must be one whole number")
+  expect_error(sliceSeries(nrow = 1, ncol = -Inf), "'ncol' must be one whole number")
 })

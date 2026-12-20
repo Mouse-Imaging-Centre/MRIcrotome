@@ -55,7 +55,7 @@ sliceSeries <- function(ssm=NULL,
                         end=NULL) {
 
   checkCount <- function(x, arg) {
-    if (!is.null(x) && (!is.numeric(x) || length(x) != 1 || is.na(x) || x < 1 || x != round(x)))
+    if (!is.null(x) && (!is.numeric(x) || length(x) != 1 || !is.finite(x) || x < 1 || x != round(x)))
       stop("'", arg, "' must be one whole number of 1 or more")
   }
   checkCount(nrow, "nrow")
