@@ -798,9 +798,11 @@ assembleSidePanel <- function(ss, gp = gpar()) {
 }
 
 grobifySliceSeries <- function(ss, sliceBg = "black") {
+  if (!is.null(sliceBg) && length(sliceBg) != 1)
+    stop("'sliceBg' must be one colour, NA, or NULL")
   # the background behind the slices; NULL or NA for none
   grobList <- if (is.null(sliceBg) || is.na(sliceBg)) list()
-              else list(rectGrob(gp=gpar(fill=sliceBg)))
+              else list(rectGrob(gp = gpar(col = NA, fill = sliceBg)))
 
   for (i in 1:length(ss$order)) {
     grobList <- c(grobList, ss[[ss$order[[i]]]])
