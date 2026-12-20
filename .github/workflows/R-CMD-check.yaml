@@ -65,7 +65,9 @@ jobs:
       # manual fails with "Font T1/pcr/m/n/10=pcrr8t not loadable" or with
       # "LaTeX errors found" and no detail.
       - name: Install LaTeX fonts for the manual
-        run: tlmgr install courier inconsolata makeindex
+        run: |
+          tlmgr update --self
+          tlmgr install courier inconsolata makeindex
 
       # HTML Tidy lets R CMD check validate the HTML manual; without it the
       # check skips that step with a NOTE (as in RMINC's CI)
