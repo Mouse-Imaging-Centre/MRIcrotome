@@ -146,7 +146,13 @@ layerName <- function(ssm, name, default) {
   used <- unlist(ss$order)
   if (is.null(name)) {
     if (!(default %in% used)) return(default)
-    return(paste0(default, "#", ssm$seriesCounter, "_", length(ss$order) + 1))
+    i <- length(ss$order) + 1
+    candidate <- paste0(default, "#", ssm$seriesCounter, "_", i)
+    while (candidate %in% used) {
+      i <- i + 1
+      candidate <- paste0(default, "#", ssm$seriesCounter, "_", i)
+    }
+    return(candidate)
   }
   if (!is.character(name) || length(name) != 1 || is.na(name) || name == "")
     stop("'name' must be one non-empty string")
@@ -217,7 +223,10 @@ makeSlices <- function(ss, volume) {
 #'   of the volume is used. Ignored if volume is a matrix of hexadecimals.
 #' @param col The colour scale. Defaults to gray.
 #' @param alpha Value between 0 and 1, 0 being full transparent and 1 fully opaque.
-#' @param name Optional name.
+#' @param name An optional name. It must be different from the names of the
+#'   other layers and reserved fields of the slice series. With no name, the
+#'   first anatomy layer of a series is named \code{"anatomy"} and each later
+#'   one gets a unique name.
 #'
 #' @details If \code{volume} is NULL, the most recent earlier \code{anatomy()}
 #'   call with a volume is repeated for the current slice series, with that
@@ -285,7 +294,10 @@ anatomy <- function(ssm, volume=NULL, low=NULL, high=NULL,
 #'   with \code{options(MRIcrotomeRcol = ...)}.
 #' @param alpha Value between 0 and 1, 0 being full transparent and 1 fully opaque.
 #' @param underTransparent Whether to make the under colour transparent. Defaults to TRUE.
-#' @param name Optional name.
+#' @param name An optional name. It must be different from the names of the
+#'   other layers and reserved fields of the slice series. With no name, the
+#'   first overlay layer of a series is named \code{"overlay"} and each later
+#'   one gets a unique name.
 #' @param box Whether to draw a box around the overlay. Defaults to FALSE.
 #' @param interpolate Logical; whether to apply linear interpolation to the
 #'   overlay image when drawing. Set to \code{FALSE} for sharp boundaries
@@ -307,11 +319,7 @@ overlay <- function(ssm, volume, low=NULL, high=NULL, col=defaultCol(),
                     underTransparent = TRUE, name=NULL, box=FALSE,
                     interpolate = TRUE) {
 
-  if (is.null(name)) {
-    ss <- getSS(ssm)
-    name <- paste0("overlay#", ssm$seriesCounter, "_", length(ss$order) + 1)
-  }
-  name <- layerName(ssm, name, name)
+  name <- layerName(ssm, name, "overlay")
   slice(ssm, volume, low, high, col=col, name=name, underTransparent = underTransparent, symmetric = symmetric,
         rCol=rCol, alpha=alpha, box=box, interpolate = interpolate)
 }

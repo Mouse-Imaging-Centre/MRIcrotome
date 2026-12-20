@@ -31,7 +31,10 @@ of the volume is used. Ignored if volume is a matrix of hexadecimals.}
 
 \item{alpha}{Value between 0 and 1, 0 being full transparent and 1 fully opaque.}
 
-\item{name}{Optional name.}
+\item{name}{An optional name. It must be different from the names of the
+other layers and reserved fields of the slice series. With no name, the
+first anatomy layer of a series is named \code{"anatomy"} and each later
+one gets a unique name.}
 }
 \value{
 The slices series for continuation down the pipe.
