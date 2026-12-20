@@ -169,6 +169,12 @@ defaultRCol <- function() {
 # voxels do not dictate the scale.
 getRange <- function (volume, low = NULL, high = NULL) {
   if (is.character(volume)) return(c(NA, NA))
+  checkLimit <- function(x, arg) {
+    if (!is.null(x) && (!is.numeric(x) || length(x) != 1 || !is.finite(x)))
+      stop("'", arg, "' must be one finite number")
+  }
+  checkLimit(low, "low")
+  checkLimit(high, "high")
   if (is.null(low) || is.null(high)) {
     if (all(!is.finite(volume)))
       stop("Cannot choose a colour range: the volume has no finite values. ",
@@ -180,6 +186,8 @@ getRange <- function (volume, low = NULL, high = NULL) {
     if (is.null(low)) low <- q[1]
     if (is.null(high)) high <- q[2]
   }
+  checkLimit(low, "low")
+  checkLimit(high, "high")
   c(low, high)
 }
 
@@ -225,7 +233,7 @@ scaleSliceToPalette <- function(slice, low, high, palette){
   # with low == high, scaleSlice() has set every shown value to 0; keep them
   # (they get the first colour) instead of dividing by zero
   width <- abs(high - low)
-  if (width == 0) width <- 1
+  if (!is.finite(width) || width == 0) width <- 1
   slice <- #Scale to 0-1
     slice / width
 

@@ -26,3 +26,12 @@ test_that("a symmetric overlay with low == high colours only voxels beyond the v
   expect_equal(sum(!is.na(pos)), sum(slice12 >= 3))
   expect_equal(sum(!is.na(neg)), sum(slice12 <= -3))
 })
+
+test_that("non-finite low or high is refused cleanly", {
+  v <- testVolumes()
+  base <- sliceSeries(nrow = 1, ncol = 1, slices = 8)
+  expect_error(base %>% anatomy(v$anat, low = NA, high = 3000), "'low' must be one finite number")
+  expect_error(base %>% anatomy(v$anat, low = 0, high = NaN), "'high' must be one finite number")
+  expect_error(base %>% anatomy(v$anat, low = Inf, high = Inf), "'low' must be one finite number")
+  expect_error(base %>% overlay(v$stats, low = 2, high = Inf), "'high' must be one finite number")
+})
