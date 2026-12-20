@@ -29,8 +29,15 @@ validateVolume <- function(volume) {
 #' @param ssm Provided as part of an ongoing pipe, not usually specified by user
 #' @param slices A vector of integers representing which slices to use. Can be
 #'   NULL, in which case nrow and ncol together with begin and end are used.
-#' @param nrow Rows in the slice series. Set to 1 if NULL and ncol specified.
-#' @param ncol Columns in the slice series. Set to 1 if NULL and nrow specified.
+#'   If you give \code{slices} and only one of \code{nrow} or \code{ncol},
+#'   the other is calculated from the number of slices. If you give neither,
+#'   the slices go in one row (or in the rows of the previous series).
+#' @param nrow Rows in the slice series. If NULL and \code{slices} is given,
+#'   calculated from the number of slices (or 1 if \code{ncol} is also NULL).
+#'   Otherwise set to 1 if NULL and \code{ncol} is specified.
+#' @param ncol Columns in the slice series. If NULL and \code{slices} is given,
+#'   calculated from the number of slices. Otherwise set to 1 if NULL and
+#'   \code{nrow} is specified.
 #' @param dimension Dimension as integer (1, 2, or 3) for slice series.
 #' @param begin First slice. Can be NULL if slices explicitly specified.
 #' @param end Last slice. Can be NULL if slices explicitly specified.
@@ -63,6 +70,16 @@ sliceSeries <- function(ssm=NULL,
   if (!is.null(dimension) && (!is.numeric(dimension) || length(dimension) != 1 ||
                               is.na(dimension) || !(dimension %in% 1:3)))
     stop("'dimension' must be 1, 2, or 3")
+
+  # with explicit slices, calculate the missing nrow or ncol from their number
+  if (!is.null(slices)) {
+    n <- length(slices)
+    if (n == 0) stop("'slices' must contain at least one slice number")
+    if (is.null(nrow) && is.null(ncol))
+      nrow <- if (is.null(ssm)) 1 else ssm$ssl[[ssm$seriesCounter]]$nrow
+    if (is.null(ncol)) ncol <- ceiling(n / nrow)
+    if (is.null(nrow)) nrow <- ceiling(n / ncol)
+  }
 
   # ssm (the first arg) is provided if this is part of an ongoing pipe, but should be
   # null if this is the first initialization
@@ -212,8 +229,12 @@ makeSlices <- function(ss, volume) {
     ss$slices <- ceiling(seq(begin, end, length=nslices))
   }
 
-  if (length(ss$slices) != ss$ncol*ss$nrow)
-    warning("Number of slices does not equal nrow*ncol, likely resulting in weird figures")
+  # fewer slices than cells leaves the last cells empty (e.g. 5 slices in a
+  # 2 x 3 grid); more slices than cells drops the extra ones
+  if (length(ss$slices) > ss$ncol*ss$nrow)
+    warning("Only the first ", ss$ncol*ss$nrow, " of the ", length(ss$slices),
+            " slices are drawn, because nrow * ncol is ", ss$ncol*ss$nrow, ".",
+            call. = FALSE)
 
   return(ss)
 }
