@@ -393,18 +393,25 @@ anatomy <- function(ssm, volume=NULL, low=NULL, high=NULL,
 #' Add overlay slices
 #'
 #' Adds overlay slices; usually used for statistics, but can be anything.
-#' Differs from anatomy in that the background is transparent.
+#' Differs from anatomy in that the background is transparent. Supports
+#' transparent thresholding (also known as highlighting) so subthreshold
+#' voxels fade smoothly instead of disappearing abruptly.
 #'
 #' @param ssm The slice series info, usually passed along the pipe and specified
 #'   by the user
 #' @param volume 3D matrix representing the volume from which to obtain slices.
-#'   Can be either numbers or hexadecimal colours
+#'   Can be either numbers or hexadecimal colours. When \code{threshold} is set,
+#'   a colour volume requires a numeric \code{thresholdVolume}.
 #' @param low Inclusive lower end of colour scale. If symmetric=TRUE, then treat
 #'   this as an absolute value (i.e. 2 would be >2 and < -2). If NULL, the 2nd
 #'   percentile of the volume (of its absolute values if symmetric=TRUE) is
-#'   used. Ignored if volume is a matrix of hexadecimals.
+#'   used, except when \code{threshold} is set in single-volume mode (or with
+#'   \code{symmetric = TRUE} in dual-coding mode), where it defaults to 0.
+#'   Ignored if volume is a matrix of hexadecimals.
 #' @param high Inclusive upper end of colour scale. If NULL, the 98th percentile
-#'   of the volume (of its absolute values if symmetric=TRUE) is used.
+#'   of the volume (of its absolute values if symmetric=TRUE) is used. When
+#'   \code{threshold} is set in single-volume mode, \code{high} is at least the
+#'   upper threshold.
 #' @param col The colour scale. Defaults to \code{\link{defaultCol}()}, a
 #'   red-yellow ramp that can be changed with \code{options(MRIcrotomeCol = ...)}.
 #' @param symmetric Whether the colour scale is symmetric.
@@ -412,7 +419,11 @@ anatomy <- function(ssm, volume=NULL, low=NULL, high=NULL,
 #'   \code{\link{defaultRCol}()}, a blue-turquoise ramp that can be changed
 #'   with \code{options(MRIcrotomeRcol = ...)}.
 #' @param alpha Value between 0 and 1, 0 being full transparent and 1 fully opaque.
+#'   When \code{threshold} is set, \code{alpha} sets the maximum opacity of
+#'   suprathreshold voxels (default 1 when NULL).
 #' @param underTransparent Whether to make the under colour transparent. Defaults to TRUE.
+#'   When \code{threshold} is set, values below \code{low} clamp to the bottom
+#'   colour of the scale and opacity fades them smoothly to transparent instead.
 #' @param name An optional name. It must be different from the names of the
 #'   other layers and reserved fields of the slice series. With no name, the
 #'   first overlay layer of a series is named \code{"overlay"} and each later
@@ -421,6 +432,49 @@ anatomy <- function(ssm, volume=NULL, low=NULL, high=NULL,
 #' @param interpolate Logical; whether to apply linear interpolation to the
 #'   overlay image when drawing. Set to \code{FALSE} for sharp boundaries
 #'   (e.g., label overlays with discrete colours). Defaults to TRUE.
+#' @param threshold Optional transparent threshold (Taylor et al., 2025). If
+#'   NULL (the default), standard hard thresholding via \code{low} is used. Give
+#'   one positive finite number \code{t} to draw voxels with magnitude
+#'   \code{>= t} at full opacity and fade voxels in \code{(0, t)} down to
+#'   transparent at 0. Give a length-2 vector \code{c(t_low, t_high)} with
+#'   \code{0 <= t_low <= t_high} and \code{t_high > 0} to keep magnitudes
+#'   \code{<= t_low} fully transparent, fade across \code{(t_low, t_high)}, and
+#'   draw magnitudes \code{>= t_high} opaque. Setting \code{t_low == t_high}
+#'   gives a hard opacity cutoff at \code{t_high}.
+#' @param thresholdVolume Optional numeric 3D array with the same dimensions as
+#'   \code{volume} for dual-coding overlays: \code{volume} sets the colour (for
+#'   example, effect size) and \code{abs(thresholdVolume)} sets the opacity (for
+#'   example, a t-statistic). Requires \code{threshold}.
+#' @param fade Controls how opacity falls between \code{t_low} and
+#'   \code{t_high} when \code{threshold} is set: \code{"quadratic"} (default,
+#'   \code{u^2}), \code{"linear"} (\code{u}), a single positive finite numeric
+#'   exponent \code{p} (\code{u^p}), or a function mapping \code{u} in
+#'   \code{[0, 1]} to numeric weights in \code{[0, 1]}. Ignored with a warning
+#'   if changed from the default when \code{threshold} is NULL.
+#'
+#' @details Transparent thresholding (Taylor et al., 2025,
+#'   \url{https://pmc.ncbi.nlm.nih.gov/articles/PMC12036441/}) shows
+#'   suprathreshold voxels at full opacity (or \code{alpha}) while smoothly
+#'   fading subthreshold voxels toward transparent. This preserves spatial
+#'   context, reduces threshold sensitivity, and helps reveal artefacts outside
+#'   the main clusters. Combine \code{overlay(..., threshold = ...)} with
+#'   \code{\link{contours}} to outline suprathreshold regions.
+#'
+#'   In single-volume mode (\code{thresholdVolume = NULL}), opacity uses
+#'   \code{abs(volume)} when \code{symmetric = TRUE} or when the scale crosses
+#'   zero, \code{pmax(volume, 0)} for positive one-sided scales, and
+#'   \code{pmax(-volume, 0)} for negative one-sided scales. In dual-coding mode
+#'   (\code{thresholdVolume} supplied), opacity always uses
+#'   \code{abs(thresholdVolume)}, and \code{\link{legend}} draws a 2D legend
+#'   showing colour along the vertical axis and opacity along the horizontal
+#'   axis.
+#'
+#' @references Taylor, P. A., Reynolds, R. C., Calhoun, V., Gonzalez-Castillo,
+#'   J., Handwerker, D. A., Bandettini, P. A., Mejia, A. F., & Chen, G. (2025).
+#'   Highlight results, don't hide them: Enhance interpretation, reduce biases
+#'   and improve reproducibility. \emph{NeuroImage}, 312, 121210.
+#'   \url{https://pmc.ncbi.nlm.nih.gov/articles/PMC12036441/}
+#'   (arXiv:2504.07824).
 #'
 #' @return The slices series for continuation down the pipe.
 #' @export
@@ -439,14 +493,36 @@ anatomy <- function(ssm, volume=NULL, low=NULL, high=NULL,
 #'   overlay(v$labels, low = 1, high = 2, col = c("steelblue", "orange"),
 #'           alpha = 0.4, interpolate = FALSE) %>%
 #'   draw()
+#'
+#' # transparent thresholding with a suprathreshold contour outline
+#' sliceSeries(nrow = 1, ncol = 4, begin = 34, end = 88) %>%
+#'   anatomy(v$anatomy, low = 30, high = 95) %>%
+#'   overlay(v$stats, high = 8, symmetric = TRUE, threshold = 3.5) %>%
+#'   legend("t-statistics") %>%
+#'   contours(abs(v$stats), levels = 3.5, col = "black", lwd = 1) %>%
+#'   draw()
+#'
+#' # dual-coding: one volume sets colour and another sets opacity
+#' sliceSeries(nrow = 1, ncol = 4, begin = 34, end = 88) %>%
+#'   anatomy(v$anatomy, low = 30, high = 95) %>%
+#'   overlay(v$effect, high = 1, symmetric = TRUE,
+#'           threshold = 3.5, thresholdVolume = v$stats) %>%
+#'   legend("T2w slope (/mo)", thresholdDescription = "|t|") %>%
+#'   draw()
 overlay <- function(ssm, volume, low=NULL, high=NULL, col=defaultCol(),
                     symmetric=FALSE, rCol=defaultRCol(), alpha=NULL,
                     underTransparent = TRUE, name=NULL, box=FALSE,
-                    interpolate = TRUE) {
-
+                    interpolate = TRUE,
+                    threshold = NULL, thresholdVolume = NULL,
+                    fade = "quadratic") {
+  if (is.null(threshold) && is.null(thresholdVolume) &&
+      !missing(fade) && !identical(fade, "quadratic")) {
+    warning("'fade' is ignored when 'threshold' is NULL", call. = FALSE)
+  }
   name <- layerName(ssm, name, "overlay")
   slice(ssm, volume, low, high, col=col, name=name, underTransparent = underTransparent, symmetric = symmetric,
-        rCol=rCol, alpha=alpha, box=box, interpolate = interpolate)
+        rCol=rCol, alpha=alpha, box=box, interpolate = interpolate,
+        threshold = threshold, thresholdVolume = thresholdVolume, fade = fade)
 }
 
 
@@ -486,8 +562,9 @@ addtitle <- function(ssm, title, side = "right") {
 #'
 #' Adds a legend based on the current slice series. Colour bars, contours, etc.,
 #' are taken from the immediately preceding element. A second \code{legend()}
-#' call for the same element replaces its description and \code{digits}; it
-#' does not add a second legend.
+#' call for the same element replaces its settings (\code{description},
+#' \code{digits}, \code{thresholdDescription}, and \code{bg}); it does not add
+#' a second legend.
 #'
 #' @section Name clash with the graphics package:
 #' When MRIcrotome is attached (\code{library(MRIcrotome)}), this
@@ -496,6 +573,19 @@ addtitle <- function(ssm, title, side = "right") {
 #' To use the base graphics function in the same session, call it as
 #' \code{graphics::legend()}. Code that does not attach MRIcrotome can call
 #' this one as \code{MRIcrotome::legend()}.
+#'
+#' @section Transparent thresholding legends:
+#' When the preceding layer is an \code{\link{overlay}} with \code{threshold}
+#' set, \code{legend()} draws a threshold-aware legend over the backing colour
+#' \code{bg} (so the fading opacity is visible):
+#' \itemize{
+#'   \item In single-volume mode, a continuous 1D bar shows the fade and marks
+#'     the threshold with horizontal divider lines.
+#'   \item In dual-coding mode (\code{thresholdVolume} set), a 2D legend shows
+#'     the primary volume colour along the vertical axis and the
+#'     \code{thresholdVolume} opacity along the horizontal axis, with a
+#'     vertical divider line at the upper threshold.
+#' }
 #'
 #' @param ssm The slice series info, usually passed along the pipe and specified
 #'   by the user
@@ -512,6 +602,14 @@ addtitle <- function(ssm, title, side = "right") {
 #'   together with \code{format()}, so the whole-number part of a number
 #'   such as 1400 is kept; but when the numbers differ very much in size (for
 #'   example 0.0012 and 1234), R can use scientific notation.
+#' @param thresholdDescription Optional label shown beneath the horizontal
+#'   opacity axis of a 2D dual-coding legend (when the preceding
+#'   \code{\link{overlay}} uses \code{thresholdVolume}). Must be NULL or one
+#'   non-NA string. Emits a warning if set on a layer that is not dual-coded.
+#' @param bg Backing fill colour drawn behind a transparent-threshold legend
+#'   (or behind a standard colour bar when \code{bg} is given explicitly).
+#'   Defaults to \code{"gray50"}. Set to \code{NA} or \code{NULL} to omit the
+#'   backing fill.
 #'
 #' @return The slices series for continuation down the pipe.
 #' @export
@@ -540,19 +638,50 @@ addtitle <- function(ssm, title, side = "right") {
 #'   overlay(v$stats, low = 3, high = 8, symmetric = TRUE) %>%
 #'   legend("t-statistics", global = TRUE) %>%
 #'   draw(layout = "row")
-legend <- function(ssm, description=NULL, global=FALSE, digits=3) {
+#'
+#' # 2D legend for a dual-coded transparent-threshold overlay
+#' sliceSeries(nrow = 1, ncol = 4, begin = 34, end = 88) %>%
+#'   anatomy(v$anatomy, low = 30, high = 95) %>%
+#'   overlay(v$effect, high = 1, symmetric = TRUE,
+#'           threshold = 3.5, thresholdVolume = v$stats) %>%
+#'   legend("T2w slope (/mo)", thresholdDescription = "|t|", bg = "gray40") %>%
+#'   draw()
+legend <- function(ssm, description=NULL, global=FALSE, digits=3,
+                   thresholdDescription=NULL, bg="gray50") {
   if (!is.numeric(digits) || length(digits) != 1 || is.na(digits) ||
       digits != round(digits) || digits < 1 || digits > 22)
     stop("'digits' must be one whole number from 1 to 22")
+  if (!is.null(thresholdDescription) &&
+      (!is.character(thresholdDescription) || length(thresholdDescription) != 1 ||
+       is.na(thresholdDescription)))
+    stop("'thresholdDescription' must be NULL or one non-NA string")
+  if (!is.null(bg)) {
+    if (length(bg) != 1 || (!is.na(bg) && !is.character(bg)))
+      stop("'bg' must be NULL, NA, or one colour string")
+    if (is.character(bg) && !is.na(bg)) {
+      tryCatch(col2rgb(bg), error = function(e)
+        stop("'bg' must be NULL, NA, or a valid colour string: ", conditionMessage(e),
+             call. = FALSE))
+    }
+  }
   ss <- getSS(ssm)
   if (length(ss$order) == 0)
     stop("legend() must come after a layer (anatomy(), overlay() or contours()) ",
          "in the same slice series")
   last <- ss$order[[length(ss$order)]]
+  li <- ss[["legendInfo"]][[last]]
+  if (!is.null(thresholdDescription) &&
+      (!identical(li$type, "slice") || !isTRUE(li$dualCoded))) {
+    warning("'thresholdDescription' is only used for dual-coded overlays (with 'thresholdVolume')",
+            call. = FALSE)
+  }
   # a second legend() on the same layer changes that legend, not adds one
   if (!(last %in% unlist(ss$legendOrder))) ss$legendOrder <- c(ss$legendOrder, last)
   ss[["legendInfo"]][[last]]$description = description
   ss[["legendInfo"]][[last]]$digits = digits
+  ss[["legendInfo"]][[last]]$thresholdDescription = thresholdDescription
+  ss[["legendInfo"]][[last]]$bg = bg
+  ss[["legendInfo"]][[last]]$bgExplicit = !missing(bg)
   # the side panel of a series is either global or not; once one of its
   # legends asks for global, it stays global
   ss$legendGlobal <- isTRUE(ss$legendGlobal) || isTRUE(global)
@@ -561,41 +690,220 @@ legend <- function(ssm, description=NULL, global=FALSE, digits=3) {
 }
 
 slice <- function(ssm, volume, low, high, col, underTransparent = FALSE, symmetric=FALSE,
-                  rCol=defaultRCol(), alpha=NULL,name=NULL, box=FALSE, interpolate = TRUE) {
+                  rCol=defaultRCol(), alpha=NULL, name=NULL, box=FALSE, interpolate = TRUE,
+                  threshold = NULL, thresholdVolume = NULL, fade = "quadratic") {
   ss <- getSS(ssm)
   ss <- makeSlices(ss, volume)
-  # resolve the colour range once per volume so every slice and the legend agree
-  if (!is.character(volume)) {
-    r <- getRange(if (symmetric) abs(volume) else volume, low, high)
-    low <- r[1]; high <- r[2]
-    if (isTRUE(low == high))
+
+  if (is.null(threshold) && is.null(thresholdVolume)) {
+    # Standard non-thresholded path (unchanged for backward compatibility)
+    if (!is.character(volume)) {
+      r <- getRange(if (symmetric) abs(volume) else volume, low, high)
+      low <- r[1]; high <- r[2]
+      if (isTRUE(low == high))
+        warning("low and high are both ", low, ", so the colour scale has only one ",
+                "value: voxels at or above it get the first colour of the scale.",
+                call. = FALSE)
+    }
+    sliceList <- list()
+    counter <- 1
+    sliceDims <- seriesSliceDims(ss, volume)
+    for (i in 1:ss$nrow) {
+      for (j in 1:ss$ncol) {
+        sliceList[[counter]] <- sliceImage(volume, ss$dimension, low, high, col=col,
+                                           slice=ss$slices[counter],
+                                           rotate = ss$rotate %||% 0,
+                                           flip = ss$flip %||% "none",
+                                           underTransparent = underTransparent,
+                                           symmetric = symmetric,
+                                           rCol = rCol, alpha=alpha, box=box,
+                                           interpolate = interpolate,
+                                           vp=viewport(layout.pos.row = i,
+                                                       layout.pos.col = j,
+                                                       xscale=c(0, sliceDims[1]),
+                                                       yscale=c(0, sliceDims[2])))
+        counter <- counter+1
+      }
+    }
+    ss[[name]] <- sliceList
+    ss[["legendInfo"]][[name]] <- list(type="slice", low=low, high=high, col=col, rCol=rCol, symmetric=symmetric)
+    ss[["order"]][[length(ss$order)+1]] <- name
+    ssm <- putSS(ssm, ss)
+    return(ssm)
+  }
+
+  # Transparent thresholding path
+  if (!is.null(thresholdVolume) && is.null(threshold)) {
+    stop("'threshold' must be specified when 'thresholdVolume' is given")
+  }
+  if (!is.numeric(threshold) || !(length(threshold) %in% 1:2) || any(!is.finite(threshold))) {
+    stop("'threshold' must be one positive finite number or a length-2 finite numeric vector c(low, high)")
+  }
+  if (length(threshold) == 1L) {
+    if (threshold <= 0) stop("'threshold' must be > 0")
+    t_low <- 0
+    t_high <- as.numeric(threshold)
+  } else {
+    t_low <- as.numeric(threshold[1L])
+    t_high <- as.numeric(threshold[2L])
+    if (t_low < 0 || t_low > t_high || t_high <= 0) {
+      stop("'threshold' of length 2 must satisfy 0 <= threshold[1] <= threshold[2] and threshold[2] > 0")
+    }
+  }
+
+  if (!is.logical(symmetric) || length(symmetric) != 1L || is.na(symmetric)) {
+    stop("'symmetric' must be TRUE or FALSE")
+  }
+
+  if (!is.null(thresholdVolume)) {
+    validateVolume(thresholdVolume)
+    if (!is.numeric(thresholdVolume)) {
+      stop("'thresholdVolume' must be a numeric 3D array")
+    }
+    if (!identical(dim(thresholdVolume), dim(volume))) {
+      stop("'thresholdVolume' must have the same dimensions as 'volume'")
+    }
+  }
+
+  if (is.character(volume) && is.null(thresholdVolume)) {
+    stop("Cannot use 'threshold' on a colour volume without a numeric 'thresholdVolume'")
+  }
+
+  fadeFn <- resolveFade(fade)
+
+  alphaCeiling <- if (is.null(alpha)) 1 else alpha
+  if (!is.numeric(alphaCeiling) || length(alphaCeiling) != 1L ||
+      !is.finite(alphaCeiling) || alphaCeiling < 0 || alphaCeiling > 1) {
+    stop("'alpha' must be one finite number between 0 and 1")
+  }
+
+  checkLimit <- function(x, arg) {
+    if (!is.null(x) && (!is.numeric(x) || length(x) != 1L || !is.finite(x))) {
+      stop("'", arg, "' must be one finite number")
+    }
+  }
+  checkLimit(low, "low")
+  checkLimit(high, "high")
+
+  dualCoded <- !is.null(thresholdVolume)
+  if (!dualCoded) {
+    if (is.null(low)) low <- 0
+    if (isTRUE(symmetric)) {
+      if (low < 0) stop("'low' must be >= 0 when 'symmetric' is TRUE")
+      if (is.null(high)) {
+        q98 <- getRange(abs(volume), 0, NULL)[2]
+        high <- max(q98, t_high)
+      } else if (high < t_high) {
+        stop("'high' (", high, ") must be >= the upper threshold (", t_high, ")")
+      }
+      if (low > high) stop("'low' must be <= 'high' when 'symmetric' is TRUE")
+      scaleMode <- "symmetric"
+    } else {
+      if (is.null(high)) {
+        q98 <- getRange(volume, low, NULL)[2]
+        high <- max(q98, t_high)
+        if (low > high) stop("'low' must be <= 'high'")
+      }
+      if ((low < 0 && high > 0) || (low > 0 && high < 0)) {
+        scaleMode <- "diverging"
+        if (max(abs(low), abs(high)) < t_high) {
+          stop("max(abs(low), abs(high)) must be >= the upper threshold (", t_high, ")")
+        }
+      } else if (low <= 0 && high <= 0) {
+        scaleMode <- "negative"
+        if (max(abs(low), abs(high)) < t_high) {
+          stop("max(abs(low), abs(high)) must be >= the upper threshold (", t_high, ")")
+        }
+      } else {
+        scaleMode <- "positive"
+        if (high >= low) {
+          if (high < t_high) {
+            stop("'high' (", high, ") must be >= the upper threshold (", t_high, ")")
+          }
+        } else {
+          if (max(low, high) < t_high) {
+            stop("max(low, high) must be >= the upper threshold (", t_high, ")")
+          }
+        }
+      }
+    }
+    if (isTRUE(low == high)) {
       warning("low and high are both ", low, ", so the colour scale has only one ",
               "value: voxels at or above it get the first colour of the scale.",
               call. = FALSE)
+    }
+  } else {
+    if (is.character(volume)) {
+      low <- NA
+      high <- NA
+      scaleMode <- "character"
+    } else {
+      if (isTRUE(symmetric)) {
+        if (is.null(low)) low <- 0
+        if (low < 0) stop("'low' must be >= 0 when 'symmetric' is TRUE")
+        r <- getRange(abs(volume), low, high)
+        low <- r[1]; high <- r[2]
+        if (low > high) stop("'low' must be <= 'high' when 'symmetric' is TRUE")
+        scaleMode <- "symmetric"
+      } else {
+        r <- getRange(volume, low, high)
+        low <- r[1]; high <- r[2]
+        if ((low < 0 && high > 0) || (low > 0 && high < 0)) {
+          scaleMode <- "diverging"
+        } else if (low <= 0 && high <= 0) {
+          scaleMode <- "negative"
+        } else {
+          scaleMode <- "positive"
+        }
+      }
+      if (isTRUE(low == high)) {
+        warning("low and high are both ", low, ", so the colour scale has only one ",
+                "value: voxels at or above it get the first colour of the scale.",
+                call. = FALSE)
+      }
+    }
   }
+
   sliceList <- list()
   counter <- 1
   sliceDims <- seriesSliceDims(ss, volume)
   for (i in 1:ss$nrow) {
     for (j in 1:ss$ncol) {
-      sliceList[[counter]] <- sliceImage(volume, ss$dimension,low,high,col=col,
-                                         slice=ss$slices[counter],
-                                         rotate = ss$rotate %||% 0,
-                                         flip = ss$flip %||% "none",
-                                         underTransparent = underTransparent,
-                                         symmetric = symmetric,
-                                         rCol = rCol, alpha=alpha, box=box,
-                                         interpolate = interpolate,
-                                         vp=viewport(layout.pos.row = i,
-                                                     layout.pos.col = j,
-                                                     xscale=c(0, sliceDims[1]),
-                                                     yscale=c(0, sliceDims[2])))
-      counter <- counter+1
+      sliceList[[counter]] <- sliceThresholdImage(
+        volume, ss$dimension,
+        slice = ss$slices[counter],
+        low = low, high = high, col = col,
+        symmetric = symmetric, rCol = rCol,
+        alphaCeiling = alphaCeiling,
+        thresholdVolume = thresholdVolume,
+        t_low = t_low, t_high = t_high,
+        fadeFn = fadeFn, scaleMode = scaleMode,
+        interpolate = interpolate,
+        rotate = ss$rotate %||% 0,
+        flip = ss$flip %||% "none",
+        vp = viewport(layout.pos.row = i,
+                      layout.pos.col = j,
+                      xscale = c(0, sliceDims[1]),
+                      yscale = c(0, sliceDims[2]))
+      )
+      counter <- counter + 1
     }
   }
   ss[[name]] <- sliceList
-  ss[["legendInfo"]][[name]] <- list(type="slice", low=low, high=high, col=col, rCol=rCol, symmetric=symmetric)
-  ss[["order"]][[length(ss$order)+1]] <- name
+  ss[["legendInfo"]][[name]] <- list(
+    type = "slice",
+    low = low,
+    high = high,
+    col = col,
+    rCol = rCol,
+    symmetric = symmetric,
+    threshold = c(t_low, t_high),
+    fadeFn = fadeFn,
+    alphaCeiling = alphaCeiling,
+    dualCoded = dualCoded,
+    scaleMode = scaleMode
+  )
+  ss[["order"]][[length(ss$order) + 1]] <- name
   ssm <- putSS(ssm, ss)
   return(ssm)
 }
@@ -850,15 +1158,23 @@ assembleLegends <- function(ss, gp = gpar()) {
   legendGrobs <- list()
   for (i in seq_along(ss$legendOrder)) {
     li <- ss$legendInfo[[ss$legendOrder[[i]]]]
-    if (li$type == "slice")
-      gl <- gList(sliceLegendGrob(li$low, li$high, li$col,
-                                  li$rCol, li$symmetric,
-                                  colWidth = unit(1, "lines"),
-                                  description = li$description, gp = gp,
-                                  digits = li$digits %||% 3))
-    else if (li$type == "contour")
+    if (li$type == "slice") {
+      if (!is.null(li$threshold) && isTRUE(li$dualCoded)) {
+        gl <- gList(sliceThresholdLegend2D(li, colWidth = unit(3, "lines"), gp = gp))
+      } else if (!is.null(li$threshold)) {
+        gl <- gList(sliceThresholdLegend1D(li, colWidth = unit(1, "lines"), gp = gp))
+      } else {
+        gl <- gList(sliceLegendGrob(li$low, li$high, li$col,
+                                    li$rCol, li$symmetric,
+                                    colWidth = unit(1, "lines"),
+                                    description = li$description, gp = gp,
+                                    digits = li$digits %||% 3,
+                                    bg = if (isTRUE(li$bgExplicit)) li$bg else NULL))
+      }
+    } else if (li$type == "contour") {
       gl <- gList(contourLegendGrob(levels=contourLegendLevels(li), col=li$col, lty=li$lty, lwd=li$lwd,
                                     description=li$description, gp = gp))
+    }
 
     legendGrobs[[i]] <- gTree(vp=viewport(layout.pos.row = (i*2)-1, x=1),
                               children=gl)

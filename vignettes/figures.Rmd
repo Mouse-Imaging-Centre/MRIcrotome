@@ -303,3 +303,29 @@ sliceSeries(nrow = 5, begin = 20, end = 58, dimension = 3) %>%
   contourSliceIndicator(anatVol, c(55, 85), dimension = 2) %>%
   draw()
 ```
+
+## Transparent thresholding
+
+Instead of hiding all subthreshold voxels with a hard `low` cutoff, `overlay()` supports transparent thresholding (Taylor et al., 2025, PMC12036441). Voxels at or above `threshold` are drawn opaque, while subthreshold voxels fade smoothly toward transparent (quadratic fade by default). Combine `overlay(..., threshold = ...)` with `contours()` to outline the suprathreshold regions. `legend()` draws a continuous 1D bar over a neutral gray backing with horizontal lines at the threshold.
+
+```{r, fig.width=7, fig.height=3.6}
+sliceSeries(nrow = 2, ncol = 4, dimension = 3, begin = 18, end = 60) %>%
+  anatomy(anatVol, low = 30, high = 95) %>%
+  overlay(stats, high = 8, symmetric = TRUE, threshold = 3.5) %>%
+  legend("t-statistics") %>%
+  contours(abs(stats), levels = 3.5, col = "black", lwd = 1) %>%
+  draw()
+```
+
+For dual-coding figures, pass a second volume as `thresholdVolume`. The first volume sets the colour (`v$effect`, the monthly `T2w ~ age` slope) and `abs(thresholdVolume)` sets the opacity (`v$stats`, the corresponding t-statistic). Because effect size and statistical strength are decoupled in real data, large noisy slopes fade out while stable effects stay opaque. `legend()` draws a 2D legend with colour on the vertical axis and opacity on the horizontal axis.
+
+```{r, fig.width=7, fig.height=3.6}
+effect <- v$effect
+sliceSeries(nrow = 2, ncol = 4, dimension = 3, begin = 18, end = 60) %>%
+  anatomy(anatVol, low = 30, high = 95) %>%
+  overlay(effect, high = 1, symmetric = TRUE,
+          threshold = 3.5, thresholdVolume = stats) %>%
+  legend("T2w slope (/mo)", thresholdDescription = "|t|") %>%
+  contours(abs(stats), levels = 3.5, col = "black", lwd = 1) %>%
+  draw()
+```

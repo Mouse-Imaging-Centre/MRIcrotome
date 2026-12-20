@@ -16,7 +16,10 @@ overlay(
   underTransparent = TRUE,
   name = NULL,
   box = FALSE,
-  interpolate = TRUE
+  interpolate = TRUE,
+  threshold = NULL,
+  thresholdVolume = NULL,
+  fade = "quadratic"
 )
 }
 \arguments{
@@ -24,15 +27,20 @@ overlay(
 by the user}
 
 \item{volume}{3D matrix representing the volume from which to obtain slices.
-Can be either numbers or hexadecimal colours}
+Can be either numbers or hexadecimal colours. When \code{threshold} is set,
+a colour volume requires a numeric \code{thresholdVolume}.}
 
 \item{low}{Inclusive lower end of colour scale. If symmetric=TRUE, then treat
 this as an absolute value (i.e. 2 would be >2 and < -2). If NULL, the 2nd
 percentile of the volume (of its absolute values if symmetric=TRUE) is
-used. Ignored if volume is a matrix of hexadecimals.}
+used, except when \code{threshold} is set in single-volume mode (or with
+\code{symmetric = TRUE} in dual-coding mode), where it defaults to 0.
+Ignored if volume is a matrix of hexadecimals.}
 
 \item{high}{Inclusive upper end of colour scale. If NULL, the 98th percentile
-of the volume (of its absolute values if symmetric=TRUE) is used.}
+of the volume (of its absolute values if symmetric=TRUE) is used. When
+\code{threshold} is set in single-volume mode, \code{high} is at least the
+upper threshold.}
 
 \item{col}{The colour scale. Defaults to \code{\link{defaultCol}()}, a
 red-yellow ramp that can be changed with \code{options(MRIcrotomeCol = ...)}.}
@@ -43,9 +51,13 @@ red-yellow ramp that can be changed with \code{options(MRIcrotomeCol = ...)}.}
 \code{\link{defaultRCol}()}, a blue-turquoise ramp that can be changed
 with \code{options(MRIcrotomeRcol = ...)}.}
 
-\item{alpha}{Value between 0 and 1, 0 being full transparent and 1 fully opaque.}
+\item{alpha}{Value between 0 and 1, 0 being full transparent and 1 fully opaque.
+When \code{threshold} is set, \code{alpha} sets the maximum opacity of
+suprathreshold voxels (default 1 when NULL).}
 
-\item{underTransparent}{Whether to make the under colour transparent. Defaults to TRUE.}
+\item{underTransparent}{Whether to make the under colour transparent. Defaults to TRUE.
+When \code{threshold} is set, values below \code{low} clamp to the bottom
+colour of the scale and opacity fades them smoothly to transparent instead.}
 
 \item{name}{An optional name. It must be different from the names of the
 other layers and reserved fields of the slice series. With no name, the
@@ -57,13 +69,55 @@ one gets a unique name.}
 \item{interpolate}{Logical; whether to apply linear interpolation to the
 overlay image when drawing. Set to \code{FALSE} for sharp boundaries
 (e.g., label overlays with discrete colours). Defaults to TRUE.}
+
+\item{threshold}{Optional transparent threshold (Taylor et al., 2025). If
+NULL (the default), standard hard thresholding via \code{low} is used. Give
+one positive finite number \code{t} to draw voxels with magnitude
+\code{>= t} at full opacity and fade voxels in \code{(0, t)} down to
+transparent at 0. Give a length-2 vector \code{c(t_low, t_high)} with
+\code{0 <= t_low <= t_high} and \code{t_high > 0} to keep magnitudes
+\code{<= t_low} fully transparent, fade across \code{(t_low, t_high)}, and
+draw magnitudes \code{>= t_high} opaque. Setting \code{t_low == t_high}
+gives a hard opacity cutoff at \code{t_high}.}
+
+\item{thresholdVolume}{Optional numeric 3D array with the same dimensions as
+\code{volume} for dual-coding overlays: \code{volume} sets the colour (for
+example, effect size) and \code{abs(thresholdVolume)} sets the opacity (for
+example, a t-statistic). Requires \code{threshold}.}
+
+\item{fade}{Controls how opacity falls between \code{t_low} and
+\code{t_high} when \code{threshold} is set: \code{"quadratic"} (default,
+\code{u^2}), \code{"linear"} (\code{u}), a single positive finite numeric
+exponent \code{p} (\code{u^p}), or a function mapping \code{u} in
+\code{[0, 1]} to numeric weights in \code{[0, 1]}. Ignored with a warning
+if changed from the default when \code{threshold} is NULL.}
 }
 \value{
 The slices series for continuation down the pipe.
 }
 \description{
 Adds overlay slices; usually used for statistics, but can be anything.
-Differs from anatomy in that the background is transparent.
+Differs from anatomy in that the background is transparent. Supports
+transparent thresholding (also known as highlighting) so subthreshold
+voxels fade smoothly instead of disappearing abruptly.
+}
+\details{
+Transparent thresholding (Taylor et al., 2025,
+\url{https://pmc.ncbi.nlm.nih.gov/articles/PMC12036441/}) shows
+suprathreshold voxels at full opacity (or \code{alpha}) while smoothly
+fading subthreshold voxels toward transparent. This preserves spatial
+context, reduces threshold sensitivity, and helps reveal artefacts outside
+the main clusters. Combine \code{overlay(..., threshold = ...)} with
+\code{\link{contours}} to outline suprathreshold regions.
+
+In single-volume mode (\code{thresholdVolume = NULL}), opacity uses
+\code{abs(volume)} when \code{symmetric = TRUE} or when the scale crosses
+zero, \code{pmax(volume, 0)} for positive one-sided scales, and
+\code{pmax(-volume, 0)} for negative one-sided scales. In dual-coding mode
+(\code{thresholdVolume} supplied), opacity always uses
+\code{abs(thresholdVolume)}, and \code{\link{legend}} draws a 2D legend
+showing colour along the vertical axis and opacity along the horizontal
+axis.
 }
 \examples{
 v <- exampleVolumes()
@@ -79,4 +133,28 @@ sliceSeries(nrow = 1, ncol = 4, begin = 34, end = 88) \%>\%
   overlay(v$labels, low = 1, high = 2, col = c("steelblue", "orange"),
           alpha = 0.4, interpolate = FALSE) \%>\%
   draw()
+
+# transparent thresholding with a suprathreshold contour outline
+sliceSeries(nrow = 1, ncol = 4, begin = 34, end = 88) \%>\%
+  anatomy(v$anatomy, low = 30, high = 95) \%>\%
+  overlay(v$stats, high = 8, symmetric = TRUE, threshold = 3.5) \%>\%
+  legend("t-statistics") \%>\%
+  contours(abs(v$stats), levels = 3.5, col = "black", lwd = 1) \%>\%
+  draw()
+
+# dual-coding: one volume sets colour and another sets opacity
+sliceSeries(nrow = 1, ncol = 4, begin = 34, end = 88) \%>\%
+  anatomy(v$anatomy, low = 30, high = 95) \%>\%
+  overlay(v$effect, high = 1, symmetric = TRUE,
+          threshold = 3.5, thresholdVolume = v$stats) \%>\%
+  legend("T2w slope (/mo)", thresholdDescription = "|t|") \%>\%
+  draw()
+}
+\references{
+Taylor, P. A., Reynolds, R. C., Calhoun, V., Gonzalez-Castillo,
+J., Handwerker, D. A., Bandettini, P. A., Mejia, A. F., & Chen, G. (2025).
+Highlight results, don't hide them: Enhance interpretation, reduce biases
+and improve reproducibility. \emph{NeuroImage}, 312, 121210.
+\url{https://pmc.ncbi.nlm.nih.gov/articles/PMC12036441/}
+(arXiv:2504.07824).
 }
